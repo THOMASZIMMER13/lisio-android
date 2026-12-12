@@ -20,7 +20,7 @@ class HomeSnapshotStoreTest {
 
   private val snapshot =
     HomeSnapshot(
-      libraryId = "c24288f4-0636-46c2-80a7-68431b9563a5",
+      libraryId = "00000000-0000-4000-8000-000000000001",
       continueListening = listOf(SnapshotBook("r1", "Dune", "Frank Herbert", listenedPercentage = 42, listenedLastUpdate = 5L)),
       newBooks = listOf(SnapshotBook("n1", "Shining", "Stephen King")),
       favorites = listOf(SnapshotBook("f1", "Ça", "Stephen King")),

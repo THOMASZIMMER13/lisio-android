@@ -95,8 +95,10 @@ android {
     applicationId = "org.grakovne.lissen.access"
     minSdk = 28
     targetSdk = 37
-    versionCode = 11205
-    versionName = "1.12.5-release"
+    // Lisio's own versions, from 1.0.0; the code keeps growing from the fork point (1.12.5 =
+    // 11205) so every version installs over the previous one
+    versionCode = 11206
+    versionName = "1.0.0"
 
     // The commit this APK was built from (GitHub's on the CI, "dev" locally): the in-app
     // update compares it with the commit of the "lisio-latest" release.

@@ -1,121 +1,84 @@
 # Lisio
 
 [![Build Lisio](https://github.com/THOMASZIMMER13/lissen-android/actions/workflows/fork_apk.yml/badge.svg)](https://github.com/THOMASZIMMER13/lissen-android/actions/workflows/fork_apk.yml)
+[![Dernière version](https://img.shields.io/github/v/release/THOMASZIMMER13/lissen-android?label=version)](https://github.com/THOMASZIMMER13/lissen-android/releases/latest)
 
-Lisio est un client Android pour Audiobookshelf, fork de Lissen pensé pour une écoute **au lecteur d'écran**, sans regarder l'écran :
+Lisio est un client Android pour [Audiobookshelf](https://www.audiobookshelf.org/), pensé pour écouter ses livres audio **au lecteur d'écran** (TalkBack et autres), sans avoir besoin de regarder l'écran.
 
-- **TalkBack** : libellés et rôles sur chaque contrôle, retours vocaux pour les actions en arrière-plan (téléchargements, favoris, erreurs, fin de livre, session expirée), curseur de lecture calme et réglé sur le pas d'avance.
-- **Navigation par onglets** : Accueil, Bibliothèque, Recherche et Téléchargements, avec mini-lecteur sur chaque onglet.
-- **Téléchargements avancés** : choix des épisodes d'un podcast, file d'attente fiable, notification avec bouton Annuler, et progression hors ligne renvoyée au serveur dès le retour du réseau.
+C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [GrakovNe](https://github.com/GrakovNe), largement retravaillé pour l'accessibilité.
 
-Il s'installe à côté de l'application d'origine (identifiant `org.grakovne.lissen.access`) et ne transmet aucun rapport de plantage. Les APK sont produits par l'intégration continue de ce dépôt.
+## Fonctionnalités
 
-Projet original : [Lissen](https://github.com/GrakovNe/lissen-android) de [GrakovNe](https://github.com/GrakovNe), sous la même licence. La présentation ci-dessous est celle du projet original.
+### Accessibilité
+- Libellés, rôles et états sur chaque contrôle ; titres de section et d'écran pour naviguer vite.
+- Retours vocaux pour tout ce qui se passe en arrière-plan : téléchargements, favoris, erreurs, fin de livre, session expirée, passage hors ligne.
+- Actions TalkBack (menu d'actions, « rotor ») sur chaque livre : **Lecture / Pause** en premier, télécharger, favori, marquer comme terminé ou non terminé.
+- Curseur de lecture calme, réglé sur le pas d'avance, et position annoncée à la minute.
 
----
+### Écoute
+- Navigation par onglets (Accueil, Bibliothèque, Recherche, Téléchargements) avec mini-lecteur, qui affiche le chapitre en cours.
+- Lecture directe depuis les listes, sans ouvrir le lecteur.
+- Fin de livre : le tome suivant de la série est annoncé et proposé, sans démarrer tout seul.
+- Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, minuteur de sommeil.
 
-# Lissen - Clean Audiobookshelf Player
-[![Build Lissen App](https://github.com/GrakovNe/lissen-android/actions/workflows/app_build.yml/badge.svg)](https://github.com/GrakovNe/lissen-android/actions/workflows/app_build.yml)
+### Bibliothèque et recherche
+- Recherche locale rapide sur toute la bibliothèque : sans accents ni majuscules, mots dans n'importe quel ordre, tolérance aux fautes de frappe.
+- Filtres : téléchargés, état de lecture (non commencés, en cours, terminés), recherche dans un seul champ (titre, auteur, série, narrateur).
+- Regroupement par auteur et par série, téléchargement d'une série ou d'un auteur en une action.
 
-<p align="center"> 
-  <a href="https://play.google.com/store/apps/details?id=org.grakovne.lissen"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" height="60" align="middle"></a>&nbsp;&nbsp;&nbsp;<!--
-  --><a href="https://f-droid.org/packages/org.grakovne.lissen"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a3/Get_it_on_F-Droid_%28material_design%29.svg" alt="Get it on F-Droid" height="60" align="middle"></a><!--
-  --><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22org.grakovne.lissen%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FGrakovNe%2Flissen-android%22%2C%22author%22%3A%22GrakovNe%22%2C%22name%22%3A%22Lissen%22%7D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="89" align="middle"></a>
-</p>
+### Hors ligne et téléchargements
+- Accueil affiché instantanément depuis la dernière copie, puis mis à jour.
+- Sans serveur : l'Accueil, la Bibliothèque et les livres passent sur les livres téléchargés en quelques secondes.
+- Adresse de secours : si l'adresse du serveur ne répond pas, Lisio essaie les autres adresses connues du même serveur (par exemple l'adresse locale).
+- Espace utilisé par les téléchargements, et suppression automatique des livres terminés (désactivée par défaut, après 24 heures ou 7 jours).
+- Progression enregistrée hors ligne, renvoyée au serveur dès le retour du réseau.
 
-### Features
+### Maintenance
+- **Mise à jour depuis l'app** : Réglages > Mise à jour.
+- Journal d'activité lisible dans l'app (Réglages > Avancé > Voir le journal), adresses de serveur et jetons masqués.
+- Aucun rapport de plantage envoyé à l'extérieur.
 
-  * Beautiful Interface: Intuitive design that makes browsing and listening to your audiobooks easy and enjoyable.
-  * Cloud Sync: Automatically syncs your audiobook progress across devices, keeping everything up to date no matter where you are.
-  * Streaming Support: Stream your audiobooks directly from the cloud without needing to download them first.
-  * Offline Listening: Download audiobooks to listen offline, ideal for those who want to access their collection without an internet connection.
+## Installation
 
-### Screenshots
+1. Téléchargez `Lisio.apk` dans la [dernière version](https://github.com/THOMASZIMMER13/lissen-android/releases/latest).
+2. Ouvrez-le sur votre téléphone et autorisez l'installation depuis cette source.
+3. Connectez-vous à votre serveur Audiobookshelf.
 
-<p align="center">
-  <img src="https://github.com/GrakovNe/lissen-android/raw/main/metadata/en-US/images/phoneScreenshots/2.png" alt="Screenshot 2" width="160">
-  <img src="https://github.com/GrakovNe/lissen-android/raw/main/metadata/en-US/images/phoneScreenshots/3.png" alt="Screenshot 3" width="160">
-  <img src="https://github.com/GrakovNe/lissen-android/raw/main/metadata/en-US/images/phoneScreenshots/4.png" alt="Screenshot 4" width="160">
-  <img src="https://github.com/GrakovNe/lissen-android/raw/main/metadata/en-US/images/phoneScreenshots/5.png" alt="Screenshot 5" width="160">
-  <img src="https://github.com/GrakovNe/lissen-android/raw/main/metadata/en-US/images/phoneScreenshots/6.png" alt="Screenshot 6" width="160">
-</p>
+Lisio s'installe **à côté** de Lissen (identifiant `org.grakovne.lissen.access.preview`) : les deux applications peuvent cohabiter.
 
-### Disclaimer
+Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés.
 
-Lissen is not a clone of the official Audiobookshelf app and does not aim to replicate all of its features. 
-The goal of this project is to provide a minimalistic interface and a seamless experience for listening to audiobooks and podcasts.
+## Vérifier un APK
 
-If there’s a feature you feel is missing or would significantly improve your experience, feel free to open an issue and share your suggestion. 
-While not every feature request will be implemented, all ideas are welcome and will be thoughtfully considered.
-
-### Building
-
-1. Clone the repository:
-```
-git clone https://github.com/grakovne/lissen.git
-```
-
-2. Setup the SDK into your local.properties file
-```
-nano local.properties
-```
-
-3. Open the project in Android Studio or build it manually
-```
-./gradlew assembleDebug # Debug Build
-./gradlew assembleRelease # Release Build
-```
-5. Build and run the app on an Android device or emulator.
-
-### Signing Certificate
-
-Release APKs are signed with the following certificate (SHA-256 fingerprint):
+Les APK de Lisio sont signés avec ce certificat (empreinte SHA-256) :
 
 ```
-org.grakovne.lissen
-1A:E5:50:AB:71:2B:C1:78:53:DF:F5:9F:52:C0:69:7E:CC:48:85:4C:9B:7E:51:B4:7A:6F:79:C9:D2:D0:FA:E4
+51:AB:86:8E:4B:1B:BD:47:2F:A7:C6:D1:C3:69:9F:57:FB:9F:2A:8A:0E:4D:6B:DD:6C:BD:60:AA:8A:8C:0C:00
 ```
 
-Verify an APK with [apksigner](https://developer.android.com/tools/apksigner):
+Vérification avec [apksigner](https://developer.android.com/tools/apksigner) :
 
 ```
-apksigner verify --print-certs lissen.apk
+apksigner verify --print-certs Lisio.apk
 ```
 
-### Localization
+## Construire Lisio
 
-Help us translate Lissen into more languages! We use [Weblate](https://hosted.weblate.org/engage/lissen/) to manage translations.
-
-Current localization status:
-
-<a href="https://hosted.weblate.org/engage/lissen/">
-<img src="https://hosted.weblate.org/widget/lissen/android-app/multi-auto.svg" alt="Translation status" />
-</a>
-
-To contribute:
-1. Visit the [Lissen translation project](https://hosted.weblate.org/engage/lissen/).
-2. Sign up or log in to Weblate.
-3. Start translating or reviewing existing translations for your preferred language.
-
-### AI-Assisted Contributions
-
-AI-assisted development is welcome in this project and can be very useful when applied thoughtfully.
-
-However, any AI-generated changes that are not properly reviewed or tested will be discarded without hesitation.
-
-AI is a great tool, but until it can reliably understand the code it produces and the consequences of its changes, all AI-generated contributions must remain under strict human review.
-
-### Demo Environment
-
-You can connect to a demo [Audiobookshelf](https://github.com/advplyr/audiobookshelf) instance through the Lissen app:
-
-URL: [https://demo.lissenapp.org/](https://demo.lissenapp.org/)
 ```
-Username: demo
-Password: demo
+git clone https://github.com/THOMASZIMMER13/lissen-android.git
+cd lissen-android
+./gradlew assemblePreview   # l'APK distribué (« Lisio »)
+./gradlew assembleDebug     # version de développement
 ```
 
-This instance is contains only Public Domain audiobooks from [LibriVox](https://librivox.org/)
+Le SDK Android doit être indiqué dans `local.properties`. Sans les clés de signature du dépôt, l'APK est signé avec une clé temporaire.
 
-## License
-Lissen is open-source and licensed under the MIT License. See the LICENSE file for more details.
+Chaque push lance les tests unitaires, Android Lint et les tests instrumentés sur émulateur.
+
+## Crédits
+
+Lisio repose sur [Lissen](https://github.com/GrakovNe/lissen-android), le lecteur Audiobookshelf de [Max Grakov (GrakovNe)](https://github.com/GrakovNe). Les corrections du projet d'origine sont reprises régulièrement.
+
+## Licence
+
+Lisio est distribué sous licence MIT, comme Lissen. Voir le fichier [LICENSE](LICENSE).
