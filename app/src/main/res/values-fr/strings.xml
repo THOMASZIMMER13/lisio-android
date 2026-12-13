@@ -58,6 +58,7 @@
     <string name="timer_title">Mise en veille programmée</string>
     <string name="player_screen_timer_navigation">Mise en veille</string>
     <string name="chapter_search_hint">Rechercher par titre de chapitre</string>
+    <string name="player_cover_small_widget_label">Lecture en cours (petit)</string>
     <string name="widget_cover_open_a11y">Ouvrir le lecteur : %1$s</string>
     <string name="widget_placeholder_text">Cliquer pour ouvrir l\'application</string>
     <string name="the_offline_podcasts_is_empty">Pas de podcasts enregistrés pour l\'instant</string>

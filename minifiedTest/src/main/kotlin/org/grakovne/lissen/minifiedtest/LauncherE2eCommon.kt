@@ -9,6 +9,7 @@ const val WIDGET_WAIT_MS = 30_000L
 
 const val STATE_WIDGET_LABEL = "Now playing"
 const val COVER_WIDGET_LABEL = "Now playing (cover)"
+const val SMALL_COVER_WIDGET_LABEL = "Now playing (small)"
 
 // The swipe must be fast or the gesture system treats it as a home swipe
 fun UiAutomatorTestScope.openAppDrawer() {

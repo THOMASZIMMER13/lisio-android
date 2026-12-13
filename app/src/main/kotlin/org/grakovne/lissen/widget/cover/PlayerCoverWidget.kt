@@ -47,9 +47,9 @@ import org.grakovne.lissen.widget.state.PlayerStateWidget
 import timber.log.Timber
 import java.io.File
 
-class PlayerCoverWidget : GlanceAppWidget() {
+open class PlayerCoverWidget : GlanceAppWidget() {
   override val stateDefinition = PreferencesGlanceStateDefinition
-  override val sizeMode =
+  override val sizeMode: SizeMode =
     SizeMode.Responsive(
       setOf(
         DpSize(80.dp, 80.dp),
@@ -57,6 +57,9 @@ class PlayerCoverWidget : GlanceAppWidget() {
         DpSize(250.dp, 250.dp),
       ),
     )
+
+  /** The 1x1 variant has no background left for an app launch, so its whole tile toggles playback. */
+  internal open val wholeTileToggles: Boolean = false
 
   override suspend fun provideGlance(
     context: Context,
@@ -105,15 +108,35 @@ class PlayerCoverWidget : GlanceAppWidget() {
     val playButtonSize = minSide * 0.5f
     val playIconSize = playButtonSize * 0.46f
 
+    val playPauseDescription =
+      context.getString(
+        if (isPlayingNow) org.grakovne.lissen.R.string.a11y_pause else org.grakovne.lissen.R.string.a11y_play,
+      )
+
+    val togglePlayback =
+      actionRunCallback<PlayerCoverTogglePlaybackAction>(
+        actionParametersOf(bookIdActionKey to playingItemId),
+      )
+
     Box(
       modifier =
         GlanceModifier
           .fillMaxSize()
           .run {
-            providePlayerCoverLaunchIntent(context)
-              ?.let { clickable(onClick = actionStartActivity(it)) }
-              ?: this
-          }.semantics { contentDescription = openLabel },
+            when {
+              wholeTileToggles -> {
+                semantics { contentDescription = playPauseDescription }.clickable(onClick = togglePlayback)
+              }
+
+              else -> {
+                (
+                  providePlayerCoverLaunchIntent(context)
+                    ?.let { clickable(onClick = actionStartActivity(it)) }
+                    ?: this
+                ).semantics { contentDescription = openLabel }
+              }
+            }
+          },
       contentAlignment = Alignment.Center,
     ) {
       Image(
@@ -131,12 +154,9 @@ class PlayerCoverWidget : GlanceAppWidget() {
             .background(
               day = WidgetBackgroundLight,
               night = WidgetBackgroundDark,
-            ).clickable(
-              onClick =
-                actionRunCallback<PlayerCoverTogglePlaybackAction>(
-                  actionParametersOf(bookIdActionKey to playingItemId),
-                ),
-            ),
+            ).run {
+              if (wholeTileToggles) this else clickable(onClick = togglePlayback)
+            },
         contentAlignment = Alignment.Center,
       ) {
         Image(
@@ -146,9 +166,10 @@ class PlayerCoverWidget : GlanceAppWidget() {
               false -> ImageProvider(media3_icon_play)
             },
           contentDescription =
-            context.getString(
-              if (isPlayingNow) org.grakovne.lissen.R.string.a11y_pause else org.grakovne.lissen.R.string.a11y_play,
-            ),
+            when (wholeTileToggles) {
+              true -> null
+              false -> playPauseDescription
+            },
           modifier =
             GlanceModifier
               .size(playIconSize)
