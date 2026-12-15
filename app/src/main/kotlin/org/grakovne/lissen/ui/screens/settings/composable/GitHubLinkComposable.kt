@@ -29,7 +29,7 @@ fun GitHubLinkComposable() {
         .settingsItem(onClickLabel = stringResource(R.string.a11y_action_open)) {
           try {
             // the fork's own repository (the original project is credited in its README)
-            uriHandler.openUri("https://github.com/THOMASZIMMER13/lissen-android")
+            uriHandler.openUri("https://github.com/THOMASZIMMER13/lisio-android")
           } catch (ex: Exception) {
             Timber.d("Unable to open Github Link due to ${ex.message}")
           }

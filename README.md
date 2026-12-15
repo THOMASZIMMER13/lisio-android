@@ -1,7 +1,7 @@
 # Lisio
 
-[![Build Lisio](https://github.com/THOMASZIMMER13/lissen-android/actions/workflows/fork_apk.yml/badge.svg)](https://github.com/THOMASZIMMER13/lissen-android/actions/workflows/fork_apk.yml)
-[![Dernière version](https://img.shields.io/github/v/release/THOMASZIMMER13/lissen-android?label=version)](https://github.com/THOMASZIMMER13/lissen-android/releases/latest)
+[![Build Lisio](https://github.com/THOMASZIMMER13/lisio-android/actions/workflows/fork_apk.yml/badge.svg)](https://github.com/THOMASZIMMER13/lisio-android/actions/workflows/fork_apk.yml)
+[![Dernière version](https://img.shields.io/github/v/release/THOMASZIMMER13/lisio-android?include_prereleases&label=version)](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest)
 
 Lisio est un client Android pour [Audiobookshelf](https://www.audiobookshelf.org/), pensé pour écouter ses livres audio **au lecteur d'écran** (TalkBack et autres), sans avoir besoin de regarder l'écran.
 
@@ -14,39 +14,46 @@ C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [Grako
 - Retours vocaux pour tout ce qui se passe en arrière-plan : téléchargements, favoris, erreurs, fin de livre, session expirée, passage hors ligne.
 - Actions TalkBack (menu d'actions, « rotor ») sur chaque livre : **Lecture / Pause** en premier, télécharger, favori, marquer comme terminé ou non terminé.
 - Curseur de lecture calme, réglé sur le pas d'avance, et position annoncée à la minute.
+- Widgets lisibles : chacun annonce ce qu'il fait (« Ouvrir le lecteur : titre du livre », « Lecture », « Pause »).
+- Vérifications d'accessibilité automatiques (Accessibility Test Framework de Google) à chaque modification du code.
 
 ### Écoute
 - Navigation par onglets (Accueil, Bibliothèque, Recherche, Téléchargements) avec mini-lecteur, qui affiche le chapitre en cours.
 - Lecture directe depuis les listes, sans ouvrir le lecteur.
 - Fin de livre : le tome suivant de la série est annoncé et proposé, sans démarrer tout seul.
-- Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, minuteur de sommeil.
+- Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, minuteur de sommeil (durée ou fin du chapitre), signets.
+- Widgets d'écran d'accueil (lecteur, couverture, petite couverture 1 × 1 qui met en lecture ou en pause) et raccourci « Reprendre la lecture » sur l'icône.
+- **Android Auto** : Récents, Nouveautés (les derniers livres ajoutés), bibliothèque par séries, auteurs, genres et étiquettes, téléchargements ; boutons vitesse et signet.
 
 ### Bibliothèque et recherche
 - Recherche locale rapide sur toute la bibliothèque : sans accents ni majuscules, mots dans n'importe quel ordre, tolérance aux fautes de frappe.
 - Filtres : téléchargés, état de lecture (non commencés, en cours, terminés), recherche dans un seul champ (titre, auteur, série, narrateur).
 - Regroupement par auteur et par série, téléchargement d'une série ou d'un auteur en une action.
 
-### Hors ligne et téléchargements
+### Connexion, hors ligne et téléchargements
+- **Adresse locale sans localisation** : au lancement et à chaque changement de réseau, Lisio essaie toutes les adresses connues du serveur en même temps et prend l'adresse locale si elle répond (plus rapide, et elle marche sans Internet). Le nom du Wi-Fi n'est jamais lu : aucune permission de localisation.
+- **Adresse de secours** : si l'adresse utilisée ne répond plus, Lisio passe sur une autre adresse du même serveur.
+- L'Accueil attend que la bonne adresse soit trouvée avant d'interroger le serveur, et se recharge tout seul quand le serveur répond de nouveau ; la Bibliothèque aussi.
 - Accueil affiché instantanément depuis la dernière copie, puis mis à jour.
 - Sans serveur : l'Accueil, la Bibliothèque et les livres passent sur les livres téléchargés en quelques secondes.
-- Adresse de secours : si l'adresse du serveur ne répond pas, Lisio essaie les autres adresses connues du même serveur (par exemple l'adresse locale).
-- Espace utilisé par les téléchargements, et suppression automatique des livres terminés (désactivée par défaut, après 24 heures ou 7 jours).
+- Espace utilisé par les téléchargements, et suppression automatique des livres terminés (désactivée par défaut, après 24 heures ou 7 jours). Un téléchargement interrompu par une erreur est remis en ordre.
 - Progression enregistrée hors ligne, renvoyée au serveur dès le retour du réseau.
 
 ### Maintenance
-- **Mise à jour depuis l'app** : Réglages > Mise à jour.
+- **Mise à jour depuis l'app** : Réglages > Mise à jour, avec le numéro de la version installée et de celle proposée.
+- **Quoi de neuf** : après chaque mise à jour, une fenêtre présente les nouveautés en français ; elle reste consultable dans Réglages > Mise à jour.
 - Journal d'activité lisible dans l'app (Réglages > Avancé > Voir le journal), adresses de serveur et jetons masqués.
 - Aucun rapport de plantage envoyé à l'extérieur.
 
 ## Installation
 
-1. Téléchargez `Lisio.apk` dans la [dernière version](https://github.com/THOMASZIMMER13/lissen-android/releases/latest).
+1. Téléchargez `Lisio.apk` dans la [dernière version](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest).
 2. Ouvrez-le sur votre téléphone et autorisez l'installation depuis cette source.
 3. Connectez-vous à votre serveur Audiobookshelf.
 
 Lisio s'installe **à côté** de Lissen (identifiant `org.grakovne.lissen.access.preview`) : les deux applications peuvent cohabiter.
 
-Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés.
+Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés. Chaque version est numérotée (1.1.66, 1.1.67…) et ses nouveautés sont décrites sur la [page de la version](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest).
 
 ## Vérifier un APK
 
@@ -65,19 +72,19 @@ apksigner verify --print-certs Lisio.apk
 ## Construire Lisio
 
 ```
-git clone https://github.com/THOMASZIMMER13/lissen-android.git
-cd lissen-android
+git clone https://github.com/THOMASZIMMER13/lisio-android.git
+cd lisio-android
 ./gradlew assemblePreview   # l'APK distribué (« Lisio »)
 ./gradlew assembleDebug     # version de développement
 ```
 
 Le SDK Android doit être indiqué dans `local.properties`. Sans les clés de signature du dépôt, l'APK est signé avec une clé temporaire.
 
-Chaque push lance les tests unitaires, Android Lint et les tests instrumentés sur émulateur.
+Chaque push lance les tests unitaires, Android Lint et les tests sur émulateur, dont les vérifications d'accessibilité. La version publiée est numérotée automatiquement (1.1.*numéro de build*), et ses notes viennent de `app/src/main/assets/whats_new.json`, le même fichier que la fenêtre « Quoi de neuf ».
 
 ## Crédits
 
-Lisio repose sur [Lissen](https://github.com/GrakovNe/lissen-android), le lecteur Audiobookshelf de [Max Grakov (GrakovNe)](https://github.com/GrakovNe). Les corrections du projet d'origine sont reprises régulièrement.
+Lisio repose sur [Lissen](https://github.com/GrakovNe/lissen-android), le lecteur Audiobookshelf de [Max Grakov (GrakovNe)](https://github.com/GrakovNe). Ses nouveautés et corrections sont reprises régulièrement, adaptées au travail d'accessibilité de Lisio.
 
 ## Licence
 

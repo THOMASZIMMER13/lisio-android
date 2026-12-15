@@ -199,7 +199,7 @@ class AppUpdater
     }
 
     private companion object {
-      const val RELEASE_URL = "https://api.github.com/repos/THOMASZIMMER13/lissen-android/releases/tags/lisio-latest"
+      const val RELEASE_URL = "https://api.github.com/repos/THOMASZIMMER13/lisio-android/releases/tags/lisio-latest"
       const val UPDATE_FOLDER = "updates"
       const val APK_NAME = "Lisio.apk"
       const val BUFFER_SIZE = 64 * 1024
