@@ -82,6 +82,7 @@ fun MiniPlayerComposable(
 
   val openLabel = stringResource(R.string.a11y_open)
   val closeLabel = stringResource(R.string.mini_player_action_close)
+  val addBookmarkLabel = stringResource(R.string.a11y_add_bookmark_here)
 
   // the second line: the chapter playing now, the author until there is one (upstream #559)
   val currentChapterIndex by playerViewModel.currentChapterIndex.collectAsStateWithLifecycle()
@@ -153,6 +154,11 @@ fun MiniPlayerComposable(
             .semantics(mergeDescendants = true) {
               customActions =
                 listOf(
+                  // a bookmark in one gesture, without opening the player
+                  CustomAccessibilityAction(addBookmarkLabel) {
+                    playerViewModel.createBookmark()
+                    true
+                  },
                   CustomAccessibilityAction(closeLabel) {
                     playerViewModel.clearPlayingBook()
                     true

@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.grakovne.lissen.R
 import org.grakovne.lissen.common.EpisodeOrderingConfiguration
+import org.grakovne.lissen.common.announcement.AnnouncementBus
 import org.grakovne.lissen.domain.Book
 import org.grakovne.lissen.domain.Bookmark
 import org.grakovne.lissen.domain.DetailedItem
@@ -34,6 +36,7 @@ class PlayerViewModel
     private val mediaRepository: MediaRepository,
     private val preferences: PlaybackPreferences,
     private val libraryPreferences: LibraryPreferences,
+    private val announcements: AnnouncementBus = AnnouncementBus(),
   ) : ViewModel() {
     val book: StateFlow<DetailedItem?> = mediaRepository.playingBook
 
@@ -80,10 +83,14 @@ class PlayerViewModel
 
     val bookmarks: StateFlow<List<Bookmark>> = mediaRepository.bookmarks
 
+    /** A bookmark here (from the bookmarks sheet, or in one gesture from the player's actions), said aloud. */
     fun createBookmark(title: String? = null) {
       Timber.d("User action: createBookmark at position=${totalPosition.value.toInt()}s")
       viewModelScope.launch {
-        mediaRepository.createBookmark(title)
+        when (val bookmark = mediaRepository.createBookmark(title)) {
+          null -> announcements.announce(R.string.announcement_bookmark_failed)
+          else -> announcements.announce(R.string.announcement_bookmark_added, bookmark.title)
+        }
       }
     }
 
@@ -91,7 +98,15 @@ class PlayerViewModel
       Timber.d("User action: dropBookmark at position=${bookmark.totalPosition.toInt()}s")
       viewModelScope.launch {
         mediaRepository.dropBookmark(bookmark = bookmark)
+        announcements.announce(R.string.announcement_bookmark_deleted, bookmark.title)
       }
+    }
+
+    /** Playback goes to [bookmark], and says so. */
+    fun goToBookmark(bookmark: Bookmark) {
+      Timber.d("User action: goToBookmark at position=${bookmark.totalPosition.toInt()}s")
+      setTotalPosition(bookmark.totalPosition)
+      announcements.announce(R.string.announcement_bookmark_jumped, bookmark.title)
     }
 
     fun updateBookmarks() {

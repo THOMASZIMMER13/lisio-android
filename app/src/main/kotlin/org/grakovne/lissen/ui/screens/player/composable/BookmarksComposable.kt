@@ -44,6 +44,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -131,6 +135,7 @@ fun BookmarksComposable(
       Text(
         text = stringResource(R.string.bookmarks_title),
         style = typography.bodyLarge,
+        modifier = Modifier.semantics { heading() },
       )
 
       Spacer(modifier = Modifier.height(8.dp))
@@ -185,12 +190,22 @@ fun BookmarksComposable(
         }
 
         itemsIndexed(bookmarks) { index, item ->
+          val deleteLabel = stringResource(R.string.a11y_delete_bookmark)
           BookmarkRow(
             title = item.title,
             timeText = item.totalPosition.toInt().formatTime(true),
             titleColor = colorScheme.onBackground,
             timeColor = colorScheme.onBackground.copy(alpha = 0.6f),
-            onClick = { playerViewModel.setTotalPosition(item.totalPosition) },
+            onClick = { playerViewModel.goToBookmark(item) },
+            onClickLabel = stringResource(R.string.a11y_go_to_bookmark),
+            // the rotor offers the deletion too, without reaching the button
+            actions =
+              listOf(
+                CustomAccessibilityAction(deleteLabel) {
+                  playerViewModel.dropBookmark(item)
+                  true
+                },
+              ),
             trailing = {
               IconButton(
                 onClick = { withHaptic(view) { playerViewModel.dropBookmark(item) } },
@@ -227,6 +242,10 @@ private fun BookmarkRow(
   onEditableTimeValueChange: (TextFieldValue) -> Unit = {},
   onEditableTimeSubmit: () -> Unit = {},
   showRipple: Boolean = true,
+  // what activating the row does, said by TalkBack ("Double-tap to go to this bookmark")
+  onClickLabel: String? = null,
+  // further actions in TalkBack's rotor
+  actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
   val view: View = LocalView.current
   val enabled = onClick != null
@@ -240,9 +259,11 @@ private fun BookmarkRow(
         .padding(vertical = 4.dp)
         .clickable(
           enabled = enabled,
+          onClickLabel = onClickLabel,
           interactionSource = interactionSource,
           indication = indication,
-        ) { onClick?.let { withHaptic(view = view) { it.invoke() } } },
+        ) { onClick?.let { withHaptic(view = view) { it.invoke() } } }
+        .semantics { if (actions.isNotEmpty()) customActions = actions },
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {

@@ -281,6 +281,12 @@
     <string name="restart_the_app_to_start_using_the_new_codecs_cta">Restart</string>
     <string name="codes_not_supported_warning_toast">Audio format not supported</string>
     <string name="bookmarks_create_bookmark">Create bookmark</string>
+    <string name="announcement_bookmark_added">Bookmark added: %1$s</string>
+    <string name="announcement_bookmark_failed">The bookmark could not be added</string>
+    <string name="announcement_bookmark_deleted">Bookmark deleted: %1$s</string>
+    <string name="announcement_bookmark_jumped">Playing from the bookmark: %1$s</string>
+    <string name="a11y_go_to_bookmark">go to this bookmark</string>
+    <string name="a11y_add_bookmark_here">Add a bookmark here</string>
     <string name="bookmarks_title">Bookmarks</string>
     <string name="hide_completed_items">Hide finished</string>
     <string name="application_settings">Application settings</string>

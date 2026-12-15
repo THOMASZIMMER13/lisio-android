@@ -34,10 +34,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -211,9 +214,20 @@ fun TrackControlComposable(
           )
         }
 
+        // a bookmark in one gesture, from TalkBack's actions on the main button
+        val addBookmarkLabel = stringResource(R.string.a11y_add_bookmark_here)
         IconButton(
           onClick = { withHaptic(view) { viewModel.togglePlayPause() } },
-          modifier = Modifier.size(72.dp),
+          modifier =
+            Modifier.size(72.dp).semantics {
+              customActions =
+                listOf(
+                  CustomAccessibilityAction(addBookmarkLabel) {
+                    viewModel.createBookmark()
+                    true
+                  },
+                )
+            },
         ) {
           Icon(
             imageVector = if (isPlaying) Icons.Rounded.PauseCircleFilled else Icons.Rounded.PlayCircleFilled,

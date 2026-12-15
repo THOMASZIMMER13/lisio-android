@@ -170,7 +170,13 @@
     <string name="restart_the_app_to_start_using_the_new_codecs_title">Redémarrez l\'application pour commencer à utiliser les nouveaux codecs</string>
     <string name="restart_the_app_to_start_using_the_new_codecs_cta">Réinitialisation</string>
     <string name="codes_not_supported_warning_toast">Format audio non pris en charge</string>
-    <string name="bookmarks_create_bookmark">Ajouter aux favoris</string>
+    <string name="bookmarks_create_bookmark">Ajouter un signet</string>
+    <string name="announcement_bookmark_added">Signet ajouté : %1$s</string>
+    <string name="announcement_bookmark_failed">Le signet n'a pas pu être ajouté</string>
+    <string name="announcement_bookmark_deleted">Signet supprimé : %1$s</string>
+    <string name="announcement_bookmark_jumped">Lecture reprise au signet : %1$s</string>
+    <string name="a11y_go_to_bookmark">aller à ce signet</string>
+    <string name="a11y_add_bookmark_here">Ajouter un signet ici</string>
     <string name="bookmarks_title">Signets</string>
     <string name="hide_completed_items">Masquer les éléments terminés</string>
     <string name="application_settings">Paramètres de l\'application</string>
