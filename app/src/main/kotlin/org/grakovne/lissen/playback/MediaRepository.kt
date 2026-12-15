@@ -111,7 +111,8 @@ class MediaRepository
     private var playbackRetryAttempt = 0
     private var playbackRetryJob: Job? = null
 
-    private val _playbackSpeed = MutableStateFlow(preferences.getPlaybackSpeed())
+    // the speed of the book being played: its own (chosen in the player) or the default one
+    private val _playbackSpeed = MutableStateFlow(preferences.getSpeedFor(preferences.getPlayingItem()?.id))
     val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
 
     private val _currentChapterIndex = MutableStateFlow(0)
@@ -300,7 +301,7 @@ class MediaRepository
               ?: return
 
           scheduleServiceTimer(
-            delay = (chapterDuration - chapterPosition) / preferences.getPlaybackSpeed(),
+            delay = (chapterDuration - chapterPosition) / _playbackSpeed.value,
             option = timerOption,
           )
         }
@@ -436,7 +437,8 @@ class MediaRepository
       }
 
       _playbackSpeed.value = speed
-      preferences.savePlaybackSpeed(speed)
+      // remembered for this book only; the default speed of the settings stays as it is
+      _playingBook.value?.id?.let { preferences.saveBookSpeed(it, speed) } ?: preferences.savePlaybackSpeed(speed)
 
       adjustTimer(totalPosition.value)
     }
@@ -651,6 +653,13 @@ class MediaRepository
       scope.launch { updateBookmarks() }
     }
 
+    /** Another book: it plays at its own speed (or the default one). */
+    private fun applyBookSpeed(bookId: String) {
+      val speed = preferences.getSpeedFor(bookId)
+      _playbackSpeed.value = speed
+      withMain { if (::mediaController.isInitialized) mediaController.setPlaybackSpeed(speed) }
+    }
+
     private fun startPreparingPlayback(book: DetailedItem) {
       val sameBook = _playingBook.value?.same(book) ?: false
       queueRebuildInFlight = false
@@ -660,6 +669,7 @@ class MediaRepository
         _isPlaying.value = false
 
         _playingBook.value = book
+        applyBookSpeed(book.id)
 
         _nextInSeries.value = null
         preferences.savePlayingItem(book)
@@ -706,7 +716,7 @@ class MediaRepository
         }
 
         mediaController.prepare()
-        mediaController.setPlaybackSpeed(preferences.getPlaybackSpeed())
+        mediaController.setPlaybackSpeed(_playbackSpeed.value)
         mediaController.play()
       }
     }

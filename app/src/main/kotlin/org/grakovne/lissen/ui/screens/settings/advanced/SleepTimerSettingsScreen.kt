@@ -66,6 +66,7 @@ internal fun SleepTimerSettingsScreenContent(
 ) {
   val fadeEnabled by viewModel.sleepTimerFadeEnabled.collectAsStateWithLifecycle()
   val fadeSeconds by viewModel.sleepTimerFadeSeconds.collectAsStateWithLifecycle()
+  val shakeToExtend by viewModel.shakeToExtendTimer.collectAsStateWithLifecycle()
 
   var durationExpanded by remember { mutableStateOf(false) }
 
@@ -102,6 +103,12 @@ internal fun SleepTimerSettingsScreenContent(
         )
 
         DefaultTimerSettingsComposable(viewModel)
+
+        SettingsToggleItem(
+          title = stringResource(R.string.sleep_timer_shake_title),
+          description = stringResource(R.string.sleep_timer_shake_description),
+          initialState = shakeToExtend,
+        ) { viewModel.preferShakeToExtendTimer(it) }
       }
     },
   )

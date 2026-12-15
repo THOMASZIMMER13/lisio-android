@@ -344,6 +344,8 @@
     <string name="update_title">Mise à jour</string>
     <string name="update_installed_version">Version installée : %1$s (%2$s)</string>
     <string name="update_status_available_version">La version %1$s est disponible (%2$s)</string>
+    <string name="sleep_timer_shake_title">Secouer pour prolonger</string>
+    <string name="sleep_timer_shake_description">Pendant la dernière minute d'un minuteur à durée, secouez le téléphone pour le relancer. Une courte vibration le confirme.</string>
     <string name="whats_new_title">Quoi de neuf dans Lisio</string>
     <string name="whats_new_open">Quoi de neuf</string>
     <string name="whats_new_close">OK</string>

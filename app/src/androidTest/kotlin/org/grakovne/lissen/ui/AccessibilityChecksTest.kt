@@ -96,6 +96,7 @@ class AccessibilityChecksTest {
     val viewModel = mockk<SettingsViewModel>(relaxed = true)
     every { viewModel.sleepTimerFadeEnabled } returns MutableStateFlow(true)
     every { viewModel.sleepTimerFadeSeconds } returns MutableStateFlow(30)
+    every { viewModel.shakeToExtendTimer } returns MutableStateFlow(true)
     every { viewModel.defaultTimerOption } returns MutableStateFlow<TimerOption?>(null)
     every { viewModel.preferredLibrary } returns MutableStateFlow<Library?>(null)
 

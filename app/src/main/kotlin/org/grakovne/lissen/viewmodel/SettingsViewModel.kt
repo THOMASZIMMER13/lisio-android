@@ -139,6 +139,17 @@ class SettingsViewModel
     private val _sleepTimerFadeEnabled = MutableStateFlow(playback.getSleepTimerSettings().fadeEnabled)
     val sleepTimerFadeEnabled: StateFlow<Boolean> = _sleepTimerFadeEnabled.asStateFlow()
 
+    private val _shakeToExtendTimer = MutableStateFlow(playback.isShakeToExtendTimer())
+
+    /** Shaking the phone in the last minute of a sleep timer starts it again. */
+    val shakeToExtendTimer: StateFlow<Boolean> = _shakeToExtendTimer.asStateFlow()
+
+    fun preferShakeToExtendTimer(value: Boolean) {
+      Timber.d("User action: preferShakeToExtendTimer $value")
+      _shakeToExtendTimer.value = value
+      playback.saveShakeToExtendTimer(value)
+    }
+
     private val _sleepTimerFadeSeconds = MutableStateFlow(playback.getSleepTimerSettings().fadeSeconds)
     val sleepTimerFadeSeconds: StateFlow<Int> = _sleepTimerFadeSeconds.asStateFlow()
 

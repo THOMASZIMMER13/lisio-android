@@ -32,7 +32,7 @@ class PlaybackNavigationService
             super.onPlayWhenReadyChanged(playWhenReady, reason)
 
             if (playWhenReady) {
-              exoPlayer.setPlaybackSpeed(sharedPreferences.getPlaybackSpeed())
+              exoPlayer.setPlaybackSpeed(sharedPreferences.getSpeedFor(sharedPreferences.getPlayingItem()?.id))
             }
           }
 

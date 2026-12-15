@@ -57,6 +57,31 @@ class PlaybackPreferences
 
     fun savePlaybackSpeed(factor: Float) = store.putFloat(KEY_PREFERRED_PLAYBACK_SPEED, factor)
 
+    private val bookSpeedsAdapter =
+      moshi.adapter<Map<String, Float>>(
+        Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Float::class.java),
+      )
+
+    private fun bookSpeeds(): Map<String, Float> =
+      store
+        .getString(KEY_BOOK_SPEEDS)
+        ?.let { runCatching { bookSpeedsAdapter.fromJson(it) }.getOrNull() }
+        .orEmpty()
+
+    /** The speed [bookId] plays at: the one chosen for it in the player, else the default speed. */
+    fun getSpeedFor(bookId: String?): Float = speedFor(bookSpeeds(), bookId, getPlaybackSpeed())
+
+    /** Remembers the speed chosen in the player for [bookId] (the default speed is not changed). */
+    fun saveBookSpeed(
+      bookId: String,
+      speed: Float,
+    ) = store.putString(KEY_BOOK_SPEEDS, bookSpeedsAdapter.toJson(rememberBookSpeed(bookSpeeds(), bookId, speed)))
+
+    /** Shaking the phone in the last minute of a sleep timer starts it again (on by default). */
+    fun isShakeToExtendTimer(): Boolean = store.getBoolean(KEY_SHAKE_TO_EXTEND_TIMER, true)
+
+    fun saveShakeToExtendTimer(enabled: Boolean) = store.putBoolean(KEY_SHAKE_TO_EXTEND_TIMER, enabled)
+
     fun getSoftwareCodecsEnabled(): Boolean = store.getBoolean(KEY_SOFTWARE_CODECS, false)
 
     fun saveSoftwareCodecsEnabled(value: Boolean) = store.putBoolean(KEY_SOFTWARE_CODECS, value)
@@ -228,6 +253,8 @@ class PlaybackPreferences
       private const val KEY_REWIND_ON_PAUSE_SECONDS = "lisio_rewind_on_pause_seconds"
       private const val MAX_REWIND_ON_PAUSE_SECONDS = 60
       private const val KEY_PREFERRED_PLAYBACK_SPEED = "preferred_playback_speed"
+      private const val KEY_BOOK_SPEEDS = "book_playback_speeds"
+      private const val KEY_SHAKE_TO_EXTEND_TIMER = "shake_to_extend_timer"
       private const val KEY_PREFERRED_SEEK_TIME = "preferred_seek_time"
       private const val KEY_SOFTWARE_CODECS = "software_codecs"
       private const val KEY_AUDIO_FOCUS_LOSS_POLICY = "audio_focus_loss_policy"
