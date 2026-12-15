@@ -9,7 +9,9 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.annotation.OptIn
 import androidx.annotation.RequiresApi
+import androidx.media3.common.util.UnstableApi
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module
@@ -56,6 +58,7 @@ internal const val SHAKE_WINDOW_SECONDS = 60L
  * listened to during that minute.
  */
 @Singleton
+@OptIn(UnstableApi::class)
 class ShakeToExtendTimer
   @Inject
   constructor(
