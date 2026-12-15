@@ -44,8 +44,9 @@ jobs:
       - name: Set short commit id
         run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
-      # Preview APK: always built, installable as "Lissen Access (aperçu)" next to any other
-      # install (its own application id). Signed with the fixed preview key when the PREVIEW_*
+      # Preview APK: always built, installed as "Lisio" (the app people use, the one the in-app update
+      # installs), with its own application id next to any other install.
+      # Signed with the fixed preview key when the PREVIEW_*
       # secrets exist (Settings > Secrets and variables > Actions: PREVIEW_KEYSTORE_BASE64, the
       # .jks file in base64, PREVIEW_STORE_PASSWORD, PREVIEW_KEY_ALIAS, PREVIEW_KEY_PASSWORD), so
       # a new preview installs over the previous one and keeps its data; otherwise with the
@@ -75,7 +76,7 @@ jobs:
       - name: Upload preview APK
         uses: actions/upload-artifact@v5
         with:
-          name: lissen-access-preview-${{ env.short_sha }}
+          name: lisio-preview-${{ env.short_sha }}
           path: app/build/outputs/apk/preview/*.apk
 
       # Room writes the exported schema of a new database version during the build; it is
@@ -116,7 +117,7 @@ jobs:
         if: steps.release.outputs.built == 'true'
         uses: actions/upload-artifact@v5
         with:
-          name: lissen-access-release-${{ env.short_sha }}
+          name: lisio-release-${{ env.short_sha }}
           path: app/build/outputs/apk/release/*.apk
 
       # Runs after the APK upload so a failing test never hides the APK, while still marking
