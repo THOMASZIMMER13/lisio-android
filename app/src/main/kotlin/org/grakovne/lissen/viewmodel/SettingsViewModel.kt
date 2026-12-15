@@ -489,9 +489,9 @@ class SettingsViewModel
           // an empty address is dropped before clean(), which would give it a scheme
           .filterNot { it.route.isBlank() }
           .map { it.clean() }
-          // an address without Wi-Fi name is kept: it is a backup address, tried whenever the
-          // address in use does not answer (the Wi-Fi name needs the location permission)
-          .distinctBy { it.ssid.ifEmpty { it.route } }
+          // each address once: it is tried at launch, on each new network and whenever the
+          // address in use does not answer (no Wi-Fi name is needed any more)
+          .distinctBy { it.route.trim().trimEnd('/') }
 
       connection.saveLocalUrls(meaningfulRoutes)
     }

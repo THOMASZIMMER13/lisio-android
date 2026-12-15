@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -49,9 +48,7 @@ import kotlinx.coroutines.launch
 import org.grakovne.lissen.R
 import org.grakovne.lissen.domain.connection.LocalUrl
 import org.grakovne.lissen.ui.screens.common.hasLocalNetworkPermission
-import org.grakovne.lissen.ui.screens.common.hasLocationPermission
 import org.grakovne.lissen.ui.screens.common.localNetworkPermission
-import org.grakovne.lissen.ui.screens.common.locationPermission
 import org.grakovne.lissen.ui.screens.settings.composable.SettingsInfoBanner
 import org.grakovne.lissen.ui.screens.settings.composable.SettingsTopAppBar
 import org.grakovne.lissen.viewmodel.SettingsViewModel
@@ -71,10 +68,9 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
   val state = rememberLazyListState()
   val coroutineScope = rememberCoroutineScope()
 
-  var hasLocationPermission by remember { mutableStateOf(hasLocationPermission(context)) }
+  // only the local network permission (Android 17+): the Wi-Fi name is no longer read, so the
+  // location permission is not needed; a local address is used when it answers
   var hasLocalNetworkPermission by remember { mutableStateOf(hasLocalNetworkPermission(context)) }
-
-  val hasPermissions = hasLocationPermission && hasLocalNetworkPermission
 
   Scaffold(
     topBar = {
@@ -106,8 +102,7 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
 
         itemsIndexed(customHeaders) { index, header ->
           LocalUrlComposable(
-            // always editable: without the permissions the Wi-Fi name is not detected, but the
-            // address still serves as a backup
+            // always editable: the address is tried at launch and on each new network
             enabled = true,
             url = header,
             onChanged = { newPair ->
@@ -141,14 +136,8 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
     },
     floatingActionButtonPosition = FabPosition.Center,
     floatingActionButton = {
-      // the permission banners stay offered (for the Wi-Fi name) but no longer block anything
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        if (hasPermissions.not()) {
-          when (hasLocationPermission) {
-            false -> LocationPermissionBanner { hasLocationPermission = it }
-            true -> LocalNetworkPermissionBanner { hasLocalNetworkPermission = it }
-          }
-        }
+        if (hasLocalNetworkPermission.not()) LocalNetworkPermissionBanner { hasLocalNetworkPermission = it }
 
         run {
           FloatingActionButton(
@@ -172,26 +161,6 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
         }
       }
     },
-  )
-}
-
-@Composable
-fun LocationPermissionBanner(
-  modifier: Modifier = Modifier,
-  onResult: (Boolean) -> Unit,
-) {
-  val permissionRequestLauncher =
-    rememberLauncherForActivityResult(
-      contract = ActivityResultContracts.RequestPermission(),
-      onResult = onResult,
-    )
-
-  SettingsInfoBanner(
-    icon = Icons.Default.LocationOn,
-    text = stringResource(R.string.location_permission_request_hint),
-    ctaText = stringResource(R.string.permission_request_grant_button),
-    onAction = { permissionRequestLauncher.launch(locationPermission()) },
-    modifier = modifier,
   )
 }
 

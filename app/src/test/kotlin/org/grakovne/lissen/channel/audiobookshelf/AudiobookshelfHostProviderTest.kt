@@ -63,42 +63,12 @@ class AudiobookshelfHostProviderTest {
   }
 
   @Test
-  fun `serves the external host when the wifi network cannot be detected`() {
+  fun `before any check on Wi-Fi the main address is used, whatever the Wi-Fi name`() {
+    // the local address is taken only once a check has found it answering (see HostFailoverTest);
+    // the Wi-Fi name is never read, so no location permission is asked
     every { session.getHost() } returns "https://external.example"
     every { connection.getLocalUrls() } returns listOf(localUrl("HomeWiFi", "http://local.example"))
     every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
-    every { networkService.getCurrentWifiSSID() } returns null
-
-    assertEquals(Host("https://external.example", HostType.EXTERNAL), provider.provideHost())
-  }
-
-  @Test
-  fun `serves the internal route matching the current ssid case insensitively`() {
-    every { session.getHost() } returns "https://external.example"
-    every { connection.getLocalUrls() } returns listOf(localUrl("homewifi", "http://local.example"))
-    every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
-    every { networkService.getCurrentWifiSSID() } returns "HomeWiFi"
-
-    assertEquals(Host("http://local.example", HostType.INTERNAL), provider.provideHost())
-  }
-
-  @Test
-  fun `serves the external host when no route matches the ssid`() {
-    every { session.getHost() } returns "https://external.example"
-    every { connection.getLocalUrls() } returns listOf(localUrl("OtherNet", "http://local.example"))
-    every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
-    every { networkService.getCurrentWifiSSID() } returns "HomeWiFi"
-
-    assertEquals(Host("https://external.example", HostType.EXTERNAL), provider.provideHost())
-  }
-
-  @Test
-  fun `falls back to the external host without the local network permission`() {
-    every { hasLocalNetworkPermission(any()) } returns false
-    every { session.getHost() } returns "https://external.example"
-    every { connection.getLocalUrls() } returns listOf(localUrl("HomeWiFi", "http://local.example"))
-    every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
-    every { networkService.getCurrentWifiSSID() } returns "HomeWiFi"
 
     assertEquals(Host("https://external.example", HostType.EXTERNAL), provider.provideHost())
   }

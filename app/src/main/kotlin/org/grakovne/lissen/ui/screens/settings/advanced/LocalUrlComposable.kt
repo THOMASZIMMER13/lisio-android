@@ -49,24 +49,12 @@ fun LocalUrlComposable(
       Column(
         modifier = Modifier.weight(1f),
       ) {
-        OutlinedTextField(
-          value = url.ssid,
-          enabled = enabled,
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-          onValueChange = { onChanged(url.copy(ssid = it, route = url.route)) },
-          label = { Text(stringResource(R.string.local_url_hint_ssid_name)) },
-          singleLine = true,
-          shape = RoundedCornerShape(16.dp),
-          modifier =
-            Modifier
-              .fillMaxWidth()
-              .padding(bottom = 12.dp),
-        )
-
+        // only the address: it is used when it answers, at launch and on each new network, so
+        // the Wi-Fi name (which needed the location permission) is no longer asked
         OutlinedTextField(
           enabled = enabled,
           value = url.route,
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
           onValueChange = { onChanged(url.copy(ssid = url.ssid, route = it)) },
           label = { Text(stringResource(R.string.hint_server_url_input)) },
           singleLine = true,

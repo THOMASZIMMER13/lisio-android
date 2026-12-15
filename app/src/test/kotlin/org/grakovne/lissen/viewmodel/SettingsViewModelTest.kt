@@ -528,15 +528,17 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `updateLocalUrls deduplicates by ssid`() {
+    fun `updateLocalUrls keeps each address once, whatever its Wi-Fi name`() {
       val urls =
         listOf(
+          // two addresses on the same Wi-Fi are both kept (the Wi-Fi name is no longer used)
           LocalUrl(ssid = "WiFi", route = "http://192.168.1.1"),
           LocalUrl(ssid = "WiFi", route = "http://192.168.1.2"),
+          LocalUrl(ssid = "", route = "http://192.168.1.2/"),
         )
       viewModel.updateLocalUrls(urls)
       verify {
-        connection.saveLocalUrls(match { it.size == 1 })
+        connection.saveLocalUrls(match { it.size == 2 })
       }
     }
   }

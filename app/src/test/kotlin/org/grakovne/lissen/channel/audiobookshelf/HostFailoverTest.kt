@@ -55,4 +55,22 @@ class HostFailoverTest {
     )
     assertEquals(null, firstSameServer(candidates, emptyMap(), abs))
   }
+
+  @Test
+  fun `at home, a local address that answers comes before the main one`() {
+    val abs = ServerStatus("audiobookshelf", "2.37.1")
+    val main = "https://main"
+    val local = "http://192.168.1.120:13378"
+    val both = mapOf(main to abs, local to abs)
+
+    // a check at launch or on a new network, off mobile data: the local address wins
+    assertEquals(local, chooseAddress(main, main, listOf("$local/"), both, abs, preferLocal = true))
+    // away from home the local address does not answer: the main one stays
+    assertEquals(main, chooseAddress(main, main, listOf(local), mapOf(main to abs, local to null), abs, preferLocal = true))
+    // a failed request (no preference): the address in use is kept while it answers
+    assertEquals(main, chooseAddress(main, main, listOf(local), both, abs, preferLocal = false))
+    // the address in use is down: the other one
+    assertEquals(main, chooseAddress(local, main, listOf(local), mapOf(main to abs, local to null), abs, preferLocal = false))
+    assertEquals(null, chooseAddress(main, main, listOf(local), emptyMap(), abs, preferLocal = true))
+  }
 }

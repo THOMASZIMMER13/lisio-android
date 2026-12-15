@@ -110,15 +110,16 @@ class AudiobookshelfHostProvider
 
     /**
      * One round: the address in use and every other known address are asked at the same time
-     * (one probe timeout in all, not one per address), then the address in use is kept if it
-     * answers, else the first backup address, in order of preference, that is the same server.
+     * (one probe timeout in all, not one per address), then [chooseAddress] decides: with
+     * [preferLocal], a local address that answers first; otherwise the address in use if it
+     * answers, else the first other address, in order of preference, that is the same server.
      */
-    private suspend fun probe(): Probe =
+    private suspend fun probe(preferLocal: Boolean = false): Probe =
       failoverLock.withLock {
         withContext(Dispatchers.IO) {
           val external = session.getHost() ?: return@withContext Probe.NoneAnswers
           val current = provideHost()?.url?.let(::normalizeAddress)
-          val locals = connection.getLocalUrls().map { it.route }
+          val locals = localRoutes()
           val candidates = failoverCandidates(current, external, locals)
 
           val statuses =
@@ -133,22 +134,29 @@ class AudiobookshelfHostProvider
           // the main address, when it answers, defines the server the others are checked against
           statuses[normalizeAddress(external)]?.let { referenceStatus = it }
 
-          if (current != null && statuses[current] != null) return@withContext Probe.CurrentAnswers
-
           candidates
             .filter { statuses[it] != null && sameServer(statuses[it], referenceStatus).not() }
             .forEach { Timber.w("Server address $it is not the same server, not used") }
 
           val url =
-            firstSameServer(candidates, statuses, referenceStatus)
+            chooseAddress(current, external, locals, statuses, referenceStatus, preferLocal)
               ?: return@withContext Probe.NoneAnswers.also { Timber.w("Server address: no address answers") }
+          if (url == current) return@withContext Probe.CurrentAnswers
 
           val host = if (url == normalizeAddress(external)) Host.external(url) else Host.internal(url)
           failover = Failover(host, currentNetworkId())
-          _failoverAddress.value = url
+          // shown in the settings: a local address in use (the main one needs no mention)
+          _failoverAddress.value = url.takeIf { host.type == HostType.INTERNAL }
           Timber.i("Server address: switched to ${if (host.type == HostType.INTERNAL) "a local" else "the main"} address")
           Probe.Switched(host)
         }
+      }
+
+    /** The local addresses the user saved, when the phone may reach the local network. */
+    private fun localRoutes(): List<String> =
+      when (hasLocalNetworkPermission(context)) {
+        true -> connection.getLocalUrls().map { it.route }.filter { it.isNotBlank() }
+        false -> emptyList()
       }
 
     // false while the check made at launch or after a network change is running
@@ -174,7 +182,9 @@ class AudiobookshelfHostProvider
     suspend fun checkReachable() {
       try {
         if (session.getHost() == null) return
-        when (probe()) {
+        // off mobile data, a local address that answers is preferred: the phone is at home
+        val preferLocal = networkService.getCurrentNetworkType() != NetworkType.CELLULAR
+        when (probe(preferLocal)) {
           Probe.CurrentAnswers, is Probe.Switched -> _serverReachable.tryEmit(Unit)
           Probe.NoneAnswers -> Unit
         }
@@ -183,37 +193,11 @@ class AudiobookshelfHostProvider
       }
     }
 
-    private fun usualHost(): Host? {
-      val externalHost =
-        session
-          .getHost()
-          ?.let(Host.Companion::external)
-          ?: return null
-
-      if (connection.getLocalUrls().isEmpty()) {
-        Timber.d("Using external host, no local routes")
-        return externalHost
-      }
-
-      if (networkService.getCurrentNetworkType() == NetworkType.CELLULAR) {
-        Timber.d("Using external host, no WiFi connection")
-        return externalHost
-      }
-
-      val currentNetwork =
-        networkService
-          .getCurrentWifiSSID()
-          ?: return externalHost.also { Timber.d("Using external host, can't detect WiFi network") }
-
-      return connection
-        .getLocalUrls()
-        .find { it.ssid.equals(currentNetwork, ignoreCase = true) }
-        ?.route
-        ?.takeIf { localAccessGranted(context, it) }
-        ?.let(Host.Companion::internal)
-        ?.also { Timber.d("Using internal host") }
-        ?: externalHost.also { Timber.d("Using external host, no internal matches") }
-    }
+    /**
+     * The main address. A local one is used once a check, at launch or on a new network, has
+     * found that it answers: no Wi-Fi name is read, so no location permission is needed.
+     */
+    private fun usualHost(): Host? = session.getHost()?.let(Host.Companion::external)
 
     private fun clearFailover(reason: String) {
       failover = null
@@ -242,11 +226,6 @@ class AudiobookshelfHostProvider
 
     companion object {
       private const val PROBE_TIMEOUT_SECONDS = 3L
-
-      private fun localAccessGranted(
-        context: Context,
-        url: String,
-      ): Boolean = hasLocalNetworkPermission(context)
     }
   }
 
