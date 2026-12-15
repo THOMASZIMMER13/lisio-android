@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.annotation.RequiresApi
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module
@@ -124,14 +125,13 @@ class ShakeToExtendTimer
 
     private fun vibrate() {
       runCatching {
-        val vibrator =
-          when (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            true -> context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            false -> legacyVibrator()
-          }
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) modernVibrator() else legacyVibrator()
         vibrator?.vibrate(VibrationEffect.createOneShot(VIBRATION_MS, VibrationEffect.DEFAULT_AMPLITUDE))
       }.onFailure { Timber.w(it, "No vibration for the extended sleep timer") }
     }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun modernVibrator(): Vibrator? = context.getSystemService(VibratorManager::class.java)?.defaultVibrator
 
     @Suppress("DEPRECATION")
     private fun legacyVibrator(): Vibrator? = context.getSystemService(Vibrator::class.java)
