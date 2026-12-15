@@ -577,6 +577,7 @@ class MediaLibraryTree
         )
 
     /** Android Auto's mark on a book in progress: "partly played", with how much (1 to 99 %). */
+    @OptIn(UnstableApi::class)
     private fun MediaItem.withProgress(percentage: Int?): MediaItem {
       val value = percentage?.takeIf { it in 1..99 } ?: return this
       val extras =
