@@ -49,6 +49,7 @@ import org.grakovne.lissen.playback.QuickPlayAction
 import org.grakovne.lissen.playback.QuickPlayViewModel
 import org.grakovne.lissen.playback.quickPlayAction
 import org.grakovne.lissen.ui.navigation.AppNavigationService
+import org.grakovne.lissen.ui.screens.settings.composable.WhatsNewHost
 import org.grakovne.lissen.viewmodel.CachingModelView
 import org.grakovne.lissen.viewmodel.HomeViewModel
 
@@ -61,6 +62,9 @@ fun HomeScreen(
 ) {
   // Each time the tab is shown; a no-op while the last successful load is still fresh.
   LaunchedEffect(Unit) { viewModel.refresh() }
+
+  // after an update, once: what changed
+  WhatsNewHost()
 
   val continueListening by viewModel.continueListening.collectAsStateWithLifecycle()
   val favorites by viewModel.favorites.collectAsStateWithLifecycle(initialValue = emptySet())

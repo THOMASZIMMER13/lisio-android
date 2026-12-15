@@ -167,8 +167,13 @@ jobs:
           fi
           cp app/build/outputs/apk/preview/*.apk "$RUNNER_TEMP/Lisio.apk"
           gh release delete lisio-latest --yes --cleanup-tag || true
+          # the version the app shows (versionName 1.1.<run>), and the newest notes of
+          # assets/whats_new.json, the same ones the app shows after the update
+          version="1.1.${GITHUB_RUN_NUMBER}"
+          jq -r '.[0] | "## " + .title + "\n\n" + (.items | map("- " + .) | join("\n"))' app/src/main/assets/whats_new.json > "$RUNNER_TEMP/notes.md"
+          printf '\n\nCommit %s\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
           gh release create lisio-latest "$RUNNER_TEMP/Lisio.apk" \
             --target "$GITHUB_SHA" \
-            --title "Lisio" \
-            --notes "Lisio, commit ${GITHUB_SHA}" \
+            --title "Lisio $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --prerelease

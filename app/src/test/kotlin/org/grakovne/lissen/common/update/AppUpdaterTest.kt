@@ -24,6 +24,15 @@ class AppUpdaterTest {
   }
 
   @Test
+  fun `the version offered is read from the release title`() {
+    val release = GithubRelease(name = "Lisio 1.1.70", targetCommitish = "def456", assets = listOf(apk))
+
+    assertEquals("1.1.70", (updateFrom(release, "abc123") as UpdateCheck.Available).update.version)
+    assertEquals(null, versionFromTitle("Lisio"))
+    assertEquals(null, versionFromTitle(null))
+  }
+
+  @Test
   fun `a local build is never up to date`() {
     val release = GithubRelease(targetCommitish = "def456", assets = listOf(apk))
 

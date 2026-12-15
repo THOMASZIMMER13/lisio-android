@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.grakovne.lissen.BuildConfig
 import org.grakovne.lissen.R
 import org.grakovne.lissen.common.announcement.AnnouncementBus
 import java.io.File
@@ -51,6 +52,9 @@ class UpdateViewModel
 
     /** The installed build's commit, shortened. */
     val installedCommit: String = updater.installedCommit().take(SHORT_COMMIT)
+
+    /** "1.1.70" (numbered by the CI; "1.1.0-dev" for a local build). */
+    val installedVersion: String = BuildConfig.VERSION_NAME
 
     fun check() {
       if (_state.value is UpdateState.Checking || _state.value is UpdateState.Downloading) return

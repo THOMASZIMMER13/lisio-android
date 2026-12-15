@@ -95,10 +95,13 @@ android {
     applicationId = "org.grakovne.lissen.access"
     minSdk = 28
     targetSdk = 37
-    // Lisio's own versions, from 1.0.0; the code keeps growing from the fork point (1.12.5 =
-    // 11205) so every version installs over the previous one
-    versionCode = 11206
-    versionName = "1.0.0"
+    // Lisio's own versions (1.0.0 was the first); the code keeps growing from the fork point
+    // (1.12.5 = 11205) so every version installs over the previous one.
+    // Every build the CI publishes is numbered 1.1.<run>, its versionCode always growing, so the
+    // installed version and the one offered by the update say which is newer. Locally: 1.1.0-dev.
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    versionCode = 11206 + (ciRunNumber ?: 0)
+    versionName = ciRunNumber?.let { "1.1.$it" } ?: "1.1.0-dev"
 
     // The commit this APK was built from (GitHub's on the CI, "dev" locally): the in-app
     // update compares it with the commit of the "lisio-latest" release.

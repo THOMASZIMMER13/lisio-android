@@ -340,7 +340,11 @@
     <string name="log_viewer_order">%1$d entrées, la plus récente d\'abord</string>
     <string name="announcement_log_cleared">Journal effacé</string>
     <string name="update_title">Mise à jour</string>
-    <string name="update_installed_version">Version installée : %1$s</string>
+    <string name="update_installed_version">Version installée : %1$s (%2$s)</string>
+    <string name="update_status_available_version">La version %1$s est disponible (%2$s)</string>
+    <string name="whats_new_title">Quoi de neuf dans Lisio</string>
+    <string name="whats_new_open">Quoi de neuf</string>
+    <string name="whats_new_close">OK</string>
     <string name="update_check">Rechercher une mise à jour</string>
     <string name="update_download_and_install">Télécharger et installer</string>
     <string name="update_install">Installer</string>

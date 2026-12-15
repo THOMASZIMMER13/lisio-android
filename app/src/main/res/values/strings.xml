@@ -420,7 +420,11 @@
     <string name="log_viewer_order">%1$d entries, the most recent first</string>
     <string name="announcement_log_cleared">Log cleared</string>
     <string name="update_title">Update</string>
-    <string name="update_installed_version">Installed version: %1$s</string>
+    <string name="update_installed_version">Installed version: %1$s (%2$s)</string>
+    <string name="update_status_available_version">Version %1$s is available (%2$s)</string>
+    <string name="whats_new_title">What&#8217;s new in Lisio</string>
+    <string name="whats_new_open">What&#8217;s new</string>
+    <string name="whats_new_close">OK</string>
     <string name="update_check">Check for an update</string>
     <string name="update_download_and_install">Download and install</string>
     <string name="update_install">Install</string>

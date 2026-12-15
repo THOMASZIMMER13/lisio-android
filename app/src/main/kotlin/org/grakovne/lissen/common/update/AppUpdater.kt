@@ -22,6 +22,8 @@ import javax.inject.Singleton
 @Keep
 @JsonClass(generateAdapter = true)
 data class GithubRelease(
+  // the release's title, "Lisio 1.1.70"
+  val name: String? = null,
   @param:Json(name = "target_commitish") val targetCommitish: String? = null,
   @param:Json(name = "published_at") val publishedAt: String? = null,
   val assets: List<GithubAsset>? = null,
@@ -35,12 +37,19 @@ data class GithubAsset(
   val size: Long = 0,
 )
 
-/** A newer Lisio: the commit it was built from, where to get it, and its size. */
+/** A newer Lisio: the commit it was built from, where to get it, its size and its version. */
 data class AvailableUpdate(
   val commit: String,
   val downloadUrl: String,
   val sizeBytes: Long,
+  // "1.1.70", read from the release's title "Lisio 1.1.70"; null for an older release
+  val version: String? = null,
 )
+
+/** The version in a release title ("Lisio 1.1.70" gives "1.1.70"); null when there is none. */
+internal fun versionFromTitle(title: String?): String? = title?.let { VERSION_IN_TITLE.find(it)?.value }
+
+private val VERSION_IN_TITLE = Regex("""\d+\.\d+\.\d+""")
 
 sealed interface UpdateCheck {
   data object UpToDate : UpdateCheck
@@ -65,8 +74,20 @@ internal fun updateFrom(
   val commit = release.targetCommitish?.takeIf { it.isNotBlank() } ?: return UpdateCheck.Failed
 
   return when (commit.equals(installedCommit, ignoreCase = true)) {
-    true -> UpdateCheck.UpToDate
-    false -> UpdateCheck.Available(AvailableUpdate(commit = commit, downloadUrl = apk.downloadUrl, sizeBytes = apk.size))
+    true -> {
+      UpdateCheck.UpToDate
+    }
+
+    false -> {
+      UpdateCheck.Available(
+        AvailableUpdate(
+          commit = commit,
+          downloadUrl = apk.downloadUrl,
+          sizeBytes = apk.size,
+          version = versionFromTitle(release.name),
+        ),
+      )
+    }
   }
 }
 

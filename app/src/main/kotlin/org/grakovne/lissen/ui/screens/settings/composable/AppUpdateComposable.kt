@@ -41,7 +41,7 @@ fun AppUpdateComposable(viewModel: UpdateViewModel = hiltViewModel()) {
       modifier = Modifier.semantics { heading() },
     )
     Text(
-      text = stringResource(R.string.update_installed_version, viewModel.installedCommit),
+      text = stringResource(R.string.update_installed_version, viewModel.installedVersion, viewModel.installedCommit),
       style = typography.bodyMedium,
       color = colorScheme.onSurfaceVariant,
       modifier = Modifier.padding(top = 4.dp),
@@ -62,10 +62,11 @@ fun AppUpdateComposable(viewModel: UpdateViewModel = hiltViewModel()) {
         }
 
         is UpdateState.Available -> {
-          stringResource(
-            R.string.update_status_available,
-            Formatter.formatShortFileSize(context, current.update.sizeBytes),
-          )
+          val size = Formatter.formatShortFileSize(context, current.update.sizeBytes)
+          when (val version = current.update.version) {
+            null -> stringResource(R.string.update_status_available, size)
+            else -> stringResource(R.string.update_status_available_version, version, size)
+          }
         }
 
         is UpdateState.Downloading -> {
@@ -112,5 +113,8 @@ fun AppUpdateComposable(viewModel: UpdateViewModel = hiltViewModel()) {
         }
       }
     }
+
+    // every update's notes, on demand
+    WhatsNewButton()
   }
 }
