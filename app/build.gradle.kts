@@ -295,6 +295,8 @@ dependencies {
   androidTestImplementation(libs.mockk.android)
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.ui.test.junit4)
+  // Google's Accessibility Test Framework inside Compose tests (AccessibilityChecksTest)
+  androidTestImplementation(libs.androidx.ui.test.junit4.accessibility)
   androidTestImplementation(libs.hilt.android.testing)
   androidTestImplementation(libs.mockwebserver)
   androidTestImplementation(libs.okhttp.tls)

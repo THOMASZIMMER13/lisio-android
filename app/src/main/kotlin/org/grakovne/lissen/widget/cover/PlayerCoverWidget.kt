@@ -30,11 +30,13 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.size
+import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.semantics.testTag
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.media3.session.R.drawable.media3_icon_pause
 import androidx.media3.session.R.drawable.media3_icon_play
+import org.grakovne.lissen.R
 import org.grakovne.lissen.R.drawable
 import org.grakovne.lissen.ui.theme.WidgetBackgroundDark
 import org.grakovne.lissen.ui.theme.WidgetBackgroundLight
@@ -92,6 +94,13 @@ class PlayerCoverWidget : GlanceAppWidget() {
 
     val coverImageProvider = ImageProvider(coverBitmap)
 
+    // what the whole tile opens, for TalkBack: the player of the book, or the app
+    val openLabel =
+      state[PlayerStateWidget.title]
+        ?.takeIf { it.isNotBlank() }
+        ?.let { context.getString(R.string.widget_cover_open_a11y, it) }
+        ?: context.getString(R.string.widget_placeholder_text)
+
     val minSide = minOf(size.width, size.height)
     val playButtonSize = minSide * 0.5f
     val playIconSize = playButtonSize * 0.46f
@@ -104,7 +113,7 @@ class PlayerCoverWidget : GlanceAppWidget() {
             providePlayerCoverLaunchIntent(context)
               ?.let { clickable(onClick = actionStartActivity(it)) }
               ?: this
-          },
+          }.semantics { contentDescription = openLabel },
       contentAlignment = Alignment.Center,
     ) {
       Image(

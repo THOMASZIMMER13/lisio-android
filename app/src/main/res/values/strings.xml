@@ -119,6 +119,7 @@
     <string name="chapter_search_hint">Search by chapter title</string>
     <string name="widget_placeholder_text">Click to open the app</string>
     <string name="player_state_widget_label">Now playing</string>
+    <string name="widget_cover_open_a11y">Open the player: %1$s</string>
     <string name="player_cover_widget_label">Now playing (cover)</string>
     <string name="the_offline_podcasts_is_empty">No saved podcasts yet</string>
     <string name="player_screen_downloads_navigation">Downloads</string>
