@@ -116,7 +116,8 @@ class MediaLibraryTreeTest {
 
       val result = realTree.getChildren("root", 0, 100, session).get()
       assertEquals(SessionResult.RESULT_SUCCESS, result.resultCode)
-      assertEquals(3, result.value!!.size)
+      // Recent, New, Library, Downloads
+      assertEquals(4, result.value!!.size)
     }
 
   @Test
@@ -167,7 +168,7 @@ class MediaLibraryTreeTest {
           .map { it.mediaId }
           .toSet()
       assertEquals(
-        setOf("root/recent", "root/library", "root/downloads"),
+        setOf("root/recent", "root/new", "root/library", "root/downloads"),
         ids,
       )
     }
