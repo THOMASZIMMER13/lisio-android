@@ -84,11 +84,11 @@ class MediaLibraryTreeTest {
   }
 
   @Test
-  fun getChildren_root_returnsThreeChildren() =
+  fun getChildren_root_returnsFourChildren() =
     runBlocking {
       val result = tree.getChildren("root", 0, 100, session).get()
       assertEquals(SessionResult.RESULT_SUCCESS, result.resultCode)
-      assertEquals(3, result.value!!.size)
+      assertEquals(4, result.value!!.size)
     }
 
   @Test

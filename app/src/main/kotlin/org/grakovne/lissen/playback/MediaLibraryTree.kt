@@ -106,6 +106,7 @@ class MediaLibraryTree
       const val BOOK = "book"
 
       private const val RECENT = "recent"
+      private const val NEW = "new"
       private const val LIBRARY = "library"
       private const val DOWNLOADS = "downloads"
       private const val SERIES_COLLAPSED = "series_collapsed"
@@ -184,6 +185,11 @@ class MediaLibraryTree
       mediaTreeNode(folderItem(ROOT, context.getString(R.string.tree_node_root))) {
         +mediaTreeNode(folderItem("$ROOT/$RECENT", context.getString(R.string.tree_node_recent))) {
           pagedChildren { _, _, session -> recentBooksItems(session) }
+        }
+
+        // the books added last, as Home shows them (upstream #579, with Lisio's own source)
+        +mediaTreeNode(folderItem("$ROOT/$NEW", context.getString(R.string.tree_node_new))) {
+          pagedChildren { _, _, _ -> newBooksItems() }
         }
 
         +mediaTreeNode(folderItem("$ROOT/$LIBRARY", context.getString(R.string.tree_node_library))) {
@@ -278,6 +284,17 @@ class MediaLibraryTree
               )
           } ?: emptyList()
         }
+
+    /** The books added last to the preferred library, newest first. */
+    private suspend fun newBooksItems(): List<MediaItem> {
+      val libraryId = libraryPreferences.getPreferredLibrary()?.id ?: return emptyList()
+      return lissenMediaProvider
+        .fetchRecentlyAddedBooks(libraryId)
+        .fold(
+          onSuccess = { books -> books.map { bookItem(it) } },
+          onFailure = { emptyList() },
+        )
+    }
 
     // --- Navigation ---
 
