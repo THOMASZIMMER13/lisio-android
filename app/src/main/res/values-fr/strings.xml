@@ -180,6 +180,7 @@
     <string name="bookmarks_title">Signets</string>
     <string name="hide_completed_items">Masquer les éléments terminés</string>
     <string name="application_settings">Paramètres de l\'application</string>
+    <string name="auto_sign_in_required">Connectez-vous à votre serveur Audiobookshelf dans l\'application Lisio</string>
     <string name="tree_node_new">Nouveautés</string>
     <string name="tree_node_recent">Récents</string>
     <string name="tree_node_library">Bibliothèque</string>

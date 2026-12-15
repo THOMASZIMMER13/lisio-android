@@ -2,11 +2,13 @@ package org.grakovne.lissen.playback
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
@@ -107,6 +109,7 @@ class MediaLibraryTree
 
       private const val RECENT = "recent"
       private const val NEW = "new"
+      private const val PERCENT = 100.0
       private const val LIBRARY = "library"
       private const val DOWNLOADS = "downloads"
       private const val SERIES_COLLAPSED = "series_collapsed"
@@ -245,6 +248,12 @@ class MediaLibraryTree
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> =
       scope
         .listenableFuture {
+          // nobody signed in yet: Android Auto shows why the tabs are empty, as Google asks
+          if (path == ROOT && libraryPreferences.isForceCache().not() && libraryPreferences.getPreferredLibrary() == null) {
+            return@listenableFuture LibraryResult.ofError(
+              SessionError(SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, context.getString(R.string.auto_sign_in_required)),
+            )
+          }
           navigateTo(path)
             ?.listChildren(page, pageSize, session)
             ?.let { LibraryResult.ofItemList(it, null) }
@@ -284,6 +293,21 @@ class MediaLibraryTree
               )
           } ?: emptyList()
         }
+
+    /**
+     * The book a voice request asks for ("Ok Google, play Dune on Lisio"): the first match of
+     * [query] in the preferred library; with no title ("play Lisio"), the book being played.
+     */
+    suspend fun findBookIdForVoice(query: String): String? {
+      if (query.isBlank()) return playbackPreferences.getPlayingItem()?.id
+      val libraryId = libraryPreferences.getPreferredLibrary()?.id ?: return null
+      return lissenMediaProvider
+        .searchBooks(libraryId, query.trim(), limit = 1)
+        .fold(
+          onSuccess = { books -> books.firstOrNull()?.id },
+          onFailure = { null },
+        )
+    }
 
     /** The books added last to the preferred library, newest first. */
     private suspend fun newBooksItems(): List<MediaItem> {
@@ -421,7 +445,7 @@ class MediaLibraryTree
                       books
                         .asSequence()
                         .filter { it.id != playingItem?.id }
-                        .map { bookItem(it) }
+                        .map { bookItem(it).withProgress(it.listenedPercentage) }
                         .toList()
                     },
                     onFailure = { emptyList() },
@@ -551,6 +575,19 @@ class MediaLibraryTree
           onSuccess = { bookItem(it) },
           onFailure = { null },
         )
+
+    /** Android Auto's mark on a book in progress: "partly played", with how much (1 to 99 %). */
+    private fun MediaItem.withProgress(percentage: Int?): MediaItem {
+      val value = percentage?.takeIf { it in 1..99 } ?: return this
+      val extras =
+        Bundle().apply {
+          putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED)
+          putDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE, value / PERCENT)
+        }
+      return buildUpon()
+        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build())
+        .build()
+    }
 
     private fun buildMediaItem(
       id: String,

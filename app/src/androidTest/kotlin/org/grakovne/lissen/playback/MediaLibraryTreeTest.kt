@@ -3,6 +3,7 @@ package org.grakovne.lissen.playback
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,9 +87,39 @@ class MediaLibraryTreeTest {
   @Test
   fun getChildren_root_returnsFourChildren() =
     runBlocking {
+      every { libraryPreferences.getPreferredLibrary() } returns makeLibrary("lib-1")
       val result = tree.getChildren("root", 0, 100, session).get()
       assertEquals(SessionResult.RESULT_SUCCESS, result.resultCode)
       assertEquals(4, result.value!!.size)
+    }
+
+  @Test
+  fun getChildren_root_withoutLibrary_asksToSignIn() =
+    runBlocking {
+      every { libraryPreferences.getPreferredLibrary() } returns null
+
+      val result = tree.getChildren("root", 0, 100, session).get()
+
+      // Android Auto shows the message instead of empty tabs
+      assertEquals(SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, result.resultCode)
+    }
+
+  @Test
+  fun voiceRequest_findsTheFirstMatchingBook() =
+    runBlocking {
+      every { libraryPreferences.getPreferredLibrary() } returns makeLibrary("lib-1")
+      coEvery { lissenMediaProvider.searchBooks("lib-1", "dune", 1) } returns
+        OperationResult.Success(listOf(Book(id = "b-dune", subtitle = null, series = null, title = "Dune", author = "Frank Herbert")))
+
+      assertEquals("b-dune", tree.findBookIdForVoice(" dune "))
+    }
+
+  @Test
+  fun voiceRequest_withoutTitle_resumesThePlayingBook() =
+    runBlocking {
+      every { playbackPreferences.getPlayingItem() } returns makeDetailedItem("book-1", "My Book")
+
+      assertEquals("book-1", tree.findBookIdForVoice(""))
     }
 
   @Test
@@ -160,6 +191,7 @@ class MediaLibraryTreeTest {
   @Test
   fun getChildren_root_hasExpectedChildIds() =
     runBlocking {
+      every { libraryPreferences.getPreferredLibrary() } returns makeLibrary("lib-1")
       val ids =
         tree
           .getChildren("root", 0, 100, session)
@@ -176,6 +208,7 @@ class MediaLibraryTreeTest {
   @Test
   fun getChildren_root_allChildrenAreBrowsable() =
     runBlocking {
+      every { libraryPreferences.getPreferredLibrary() } returns makeLibrary("lib-1")
       val children = tree.getChildren("root", 0, 100, session).get().value!!
       assertTrue(children.all { it.mediaMetadata.isBrowsable == true })
       assertTrue(children.all { it.mediaMetadata.isPlayable == false })

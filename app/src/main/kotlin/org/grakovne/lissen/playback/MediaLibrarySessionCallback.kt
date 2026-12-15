@@ -338,26 +338,39 @@ class MediaLibrarySessionCallback
       startPositionMs: Long,
     ): ListenableFuture<MediaItemsWithStartPosition> =
       mediaItems.singleOrNull()?.let { mediaItem ->
-        if (MediaLibraryTree.isBookPath(mediaItem.mediaId) && startIndex == C.INDEX_UNSET && startPositionMs == C.TIME_UNSET) {
-          futureScope
-            .listenableFuture {
-              val bookId = MediaLibraryTree.parseBookId(mediaItem.mediaId)
-              lissenMediaProvider
-                .fetchBook(bookId)
-                .foldAsync(
-                  onSuccess = {
-                    preferences.savePlayingItem(it)
-                    playbackSynchronizationService.startPlaybackSynchronization(it)
-                    mediaRepository.registerPlayingBook(it)
-                    PlaybackService.bookToChapterMediaItems(it)
-                  },
-                  onFailure = { MediaItemsWithStartPosition(emptyList(), 0, 0) },
-                )
+        // a voice request ("Ok Google, play Dune on Lisio") comes as a search, without a book id
+        val voiceQuery = mediaItem.requestMetadata.searchQuery?.takeIf { mediaItem.mediaId.isEmpty() }
+        when {
+          MediaLibraryTree.isBookPath(mediaItem.mediaId) && startIndex == C.INDEX_UNSET && startPositionMs == C.TIME_UNSET -> {
+            futureScope.listenableFuture { loadBook(MediaLibraryTree.parseBookId(mediaItem.mediaId)) }
+          }
+
+          voiceQuery != null -> {
+            futureScope.listenableFuture {
+              Timber.d("Voice request: \"$voiceQuery\"")
+              libraryTree.findBookIdForVoice(voiceQuery)?.let { loadBook(it) } ?: NOTHING_TO_PLAY
             }
-        } else {
-          null
+          }
+
+          else -> {
+            null
+          }
         }
       } ?: super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+
+    /** The book [bookId], ready to play in the car: its chapters, at its position. */
+    private suspend fun loadBook(bookId: String): MediaItemsWithStartPosition =
+      lissenMediaProvider
+        .fetchBook(bookId)
+        .foldAsync(
+          onSuccess = {
+            preferences.savePlayingItem(it)
+            playbackSynchronizationService.startPlaybackSynchronization(it)
+            mediaRepository.registerPlayingBook(it)
+            PlaybackService.bookToChapterMediaItems(it)
+          },
+          onFailure = { NOTHING_TO_PLAY },
+        )
 
     override fun onPlaybackResumption(
       mediaSession: MediaSession,
@@ -473,6 +486,9 @@ class MediaLibrarySessionCallback
       internal const val NEXT_CHAPTER_COMMAND = "notification_next_chapter"
       internal const val SPEED_COMMAND = "notification_playback_speed"
       internal const val BOOKMARK_COMMAND = "notification_bookmark"
+
+      // nothing found for a request: the car says so instead of playing something else
+      private val NOTHING_TO_PLAY = MediaItemsWithStartPosition(emptyList(), 0, 0)
 
       private val REFRESH_TIMEOUT = 2_000.milliseconds
       private val BUTTON_FEEDBACK_DURATION = 3_000.milliseconds

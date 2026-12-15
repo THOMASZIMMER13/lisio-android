@@ -290,6 +290,7 @@
     <string name="bookmarks_title">Bookmarks</string>
     <string name="hide_completed_items">Hide finished</string>
     <string name="application_settings">Application settings</string>
+    <string name="auto_sign_in_required">Sign in to your Audiobookshelf server in the Lisio app</string>
     <string name="tree_node_new">New</string>
     <string name="tree_node_recent">Recent</string>
     <string name="tree_node_library">Library</string>
