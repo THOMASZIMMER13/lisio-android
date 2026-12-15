@@ -39,7 +39,7 @@ class HostFailoverTest {
   }
 
   @Test
-  fun `addresses asked together: the preferred one that is the same server wins`() {
+  fun `addresses asked together, the preferred one that is the same server wins`() {
     val abs = ServerStatus("audiobookshelf", "2.37.1")
     val candidates = listOf("https://main", "http://192.168.1.120:13378", "http://10.0.0.2")
 
