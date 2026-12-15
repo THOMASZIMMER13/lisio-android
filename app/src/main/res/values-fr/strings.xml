@@ -441,4 +441,19 @@
     <string name="downloads_unknown_author">Auteur inconnu</string>
     <string name="downloads_book_position">Tome %1$s</string>
     <string name="playback_default_speed_title">Vitesse de lecture par défaut</string>
+    <string name="listening_stats_title">Statistiques d'écoute</string>
+    <string name="listening_stats_description">Temps d'écoute du jour, de la semaine et au total, et les livres les plus écoutés</string>
+    <string name="listening_stats_loading">Chargement des statistiques</string>
+    <string name="listening_stats_unavailable">Les statistiques ne sont pas disponibles sans le serveur</string>
+    <string name="listening_stats_close">Fermer</string>
+    <string name="listening_stats_today">Aujourd'hui : %1$s</string>
+    <string name="listening_stats_last_7_days">7 derniers jours : %1$s</string>
+    <string name="listening_stats_last_30_days">30 derniers jours : %1$s</string>
+    <string name="listening_stats_total">Au total : %1$s</string>
+    <string name="listening_stats_top_books">Livres les plus écoutés</string>
+    <string name="listening_stats_book">%1$s : %2$s</string>
+    <string name="listening_stats_less_than_a_minute">moins d'une minute</string>
+    <string name="listening_stats_minutes">%1$d min</string>
+    <string name="listening_stats_hours_minutes">%1$d h %2$d min</string>
+    <plurals name="listening_stats_streak"><item quantity="one">%d jour d'écoute d'affilée</item><item quantity="many">%d jours d'écoute d'affilée</item><item quantity="other">%d jours d'écoute d'affilée</item></plurals>
 </resources>

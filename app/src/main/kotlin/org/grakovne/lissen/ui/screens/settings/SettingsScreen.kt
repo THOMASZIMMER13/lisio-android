@@ -37,6 +37,7 @@ import org.grakovne.lissen.ui.screens.settings.advanced.AdvancedSettingsNavigati
 import org.grakovne.lissen.ui.screens.settings.composable.AppUpdateComposable
 import org.grakovne.lissen.ui.screens.settings.composable.GitHubLinkComposable
 import org.grakovne.lissen.ui.screens.settings.composable.LicenseFooterComposable
+import org.grakovne.lissen.ui.screens.settings.composable.ListeningStatsComposable
 import org.grakovne.lissen.ui.screens.settings.composable.SettingsTopAppBar
 import org.grakovne.lissen.viewmodel.SettingsViewModel
 
@@ -111,6 +112,9 @@ fun SettingsScreen(
             description = stringResource(R.string.settings_screen_advanced_preferences_description),
             onclick = { navController.showAdvancedSettings() },
           )
+
+          // time listened: today, this week, in all, the books listened most
+          ListeningStatsComposable()
 
           AppUpdateComposable()
 

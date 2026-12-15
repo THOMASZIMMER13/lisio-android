@@ -13,6 +13,7 @@ import org.grakovne.lissen.channel.audiobookshelf.common.model.metadata.LibraryR
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.PlaybackSessionResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.PlaybackStartRequest
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.ProgressSyncRequest
+import org.grakovne.lissen.channel.audiobookshelf.common.model.stats.ListeningStatsResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.user.CredentialsLoginRequest
 import org.grakovne.lissen.channel.audiobookshelf.common.model.user.LoggedUserResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.user.PersonalizedFeedResponse
@@ -56,6 +57,10 @@ interface AudiobookshelfApiClient {
   suspend fun fetchPersonalizedFeed(
     @Path("libraryId") libraryId: String,
   ): Response<List<PersonalizedFeedResponse>>
+
+  /** The user's listening time: in all, today, per day and per book (Settings > Listening statistics). */
+  @GET("api/me/listening-stats")
+  suspend fun getListeningStats(): Response<ListeningStatsResponse>
 
   @GET("api/me/progress/{itemId}")
   suspend fun fetchLibraryItemProgress(

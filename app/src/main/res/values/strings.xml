@@ -520,4 +520,19 @@
     <string name="downloads_unknown_author">Unknown author</string>
     <string name="downloads_book_position">Book %1$s</string>
     <string name="playback_default_speed_title">Default playback speed</string>
+    <string name="listening_stats_title">Listening statistics</string>
+    <string name="listening_stats_description">Time listened today, this week and in all, and the books listened most</string>
+    <string name="listening_stats_loading">Loading the statistics</string>
+    <string name="listening_stats_unavailable">Statistics are not available without the server</string>
+    <string name="listening_stats_close">Close</string>
+    <string name="listening_stats_today">Today: %1$s</string>
+    <string name="listening_stats_last_7_days">Last 7 days: %1$s</string>
+    <string name="listening_stats_last_30_days">Last 30 days: %1$s</string>
+    <string name="listening_stats_total">In all: %1$s</string>
+    <string name="listening_stats_top_books">Books listened most</string>
+    <string name="listening_stats_book">%1$s: %2$s</string>
+    <string name="listening_stats_less_than_a_minute">less than a minute</string>
+    <string name="listening_stats_minutes">%1$d min</string>
+    <string name="listening_stats_hours_minutes">%1$d h %2$d min</string>
+    <plurals name="listening_stats_streak"><item quantity="one">%d day of listening in a row</item><item quantity="other">%d days of listening in a row</item></plurals>
 </resources>

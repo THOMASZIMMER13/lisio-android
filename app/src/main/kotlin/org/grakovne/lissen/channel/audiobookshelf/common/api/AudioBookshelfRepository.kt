@@ -22,6 +22,7 @@ import org.grakovne.lissen.channel.audiobookshelf.common.model.metadata.LibraryR
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.PlaybackSessionResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.PlaybackStartRequest
 import org.grakovne.lissen.channel.audiobookshelf.common.model.playback.ProgressSyncRequest
+import org.grakovne.lissen.channel.audiobookshelf.common.model.stats.ListeningStatsResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.user.PersonalizedFeedResponse
 import org.grakovne.lissen.channel.audiobookshelf.common.model.user.UserResponse
 import org.grakovne.lissen.channel.audiobookshelf.library.model.BookResponse
@@ -248,6 +249,9 @@ class AudioBookshelfRepository
       audioBookShelfApiService.makeRequest {
         it.updateLibraryItemProgress(itemId = itemId, request = MediaProgressUpdateRequest(isFinished = finished))
       }
+
+    suspend fun fetchListeningStats(): OperationResult<ListeningStatsResponse> =
+      audioBookShelfApiService.makeRequest { it.getListeningStats() }
 
     suspend fun removeFromContinueListening(progressId: String): OperationResult<Unit> =
       audioBookShelfApiService.makeRequest { it.removeFromContinueListening(progressId = progressId) }

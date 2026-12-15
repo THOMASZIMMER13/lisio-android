@@ -1,5 +1,16 @@
 [
   {
+    "id": "2026-12-15-2",
+    "title": "15 décembre 2026, suite",
+    "items": [
+      "Chaque livre garde sa propre vitesse de lecture. La vitesse des Réglages devient la vitesse par défaut des autres livres.",
+      "Minuteur de sommeil : pendant sa dernière minute, secouez le téléphone pour le relancer ; une courte vibration le confirme. Désactivable dans les réglages du minuteur.",
+      "Signets : « Ajouter un signet ici » dans les actions TalkBack du bouton Lecture du lecteur et du mini-lecteur, sans ouvrir la liste. Ajout, suppression et retour à un signet sont annoncés.",
+      "Le bouton qui crée un signet s'appelle enfin « Ajouter un signet » (il disait « Ajouter aux favoris »).",
+      "Nouveau : Réglages, Statistiques d'écoute. Temps du jour, des 7 et 30 derniers jours, au total, jours d'écoute d'affilée et livres les plus écoutés."
+    ]
+  },
+  {
     "id": "2026-12-15",
     "title": "15 décembre 2026",
     "items": [
