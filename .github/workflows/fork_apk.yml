@@ -155,7 +155,9 @@ jobs:
       # only for the working branches. The release targets this commit, which the app compares
       # with its own (BuildConfig.GIT_SHA).
       - name: Publish lisio-latest release
-        if: success() && (github.ref_name == 'feat/bottom-navigation-tabs' || github.ref_name == 'main')
+        # the working branch only: main, updated to the same commits, would publish them again
+        # under another run number
+        if: success() && github.ref_name == 'feat/bottom-navigation-tabs'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -178,3 +180,16 @@ jobs:
             --title "Lisio $version" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --prerelease
+
+          # Obtainium follows the versioned release marked latest: its tag (v1.1.<run>) is the
+          # version the app shows, so it detects each update without any setting
+          gh release create "v$version" "$RUNNER_TEMP/Lisio.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Lisio $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest
+
+          # only the last 10 versioned releases are kept (v1.0.0, the first, stays)
+          gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | grep -E '^v1\.1\.[0-9]+$' | sort -t. -k3 -n -r | tail -n +11 \
+            | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done

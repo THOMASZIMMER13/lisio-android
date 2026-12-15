@@ -23,7 +23,7 @@ C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [Grako
 - Fin de livre : le tome suivant de la série est annoncé et proposé, sans démarrer tout seul.
 - Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, minuteur de sommeil (durée ou fin du chapitre), signets.
 - Widgets d'écran d'accueil (lecteur, couverture, petite couverture 1 × 1 qui met en lecture ou en pause) et raccourci « Reprendre la lecture » sur l'icône.
-- **Android Auto** : Récents, Nouveautés (les derniers livres ajoutés), bibliothèque par séries, auteurs, genres et étiquettes, téléchargements ; boutons vitesse et signet.
+- **Android Auto** : Récents (avec la progression de chaque livre), Nouveautés (les derniers livres ajoutés), bibliothèque par séries, auteurs, genres et étiquettes, téléchargements ; boutons vitesse et signet ; commande vocale (« Ok Google, écoute *titre* sur Lisio »).
 
 ### Bibliothèque et recherche
 - Recherche locale rapide sur toute la bibliothèque : sans accents ni majuscules, mots dans n'importe quel ordre, tolérance aux fautes de frappe.
@@ -47,13 +47,25 @@ C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [Grako
 
 ## Installation
 
-1. Téléchargez `Lisio.apk` dans la [dernière version](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest).
+### Avec Obtainium (mises à jour automatiques, recommandé)
+
+[![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/THOMASZIMMER13/lisio-android)
+
+1. Installez [Obtainium](https://github.com/ImranR98/Obtainium/releases).
+2. Sur votre téléphone, ouvrez le lien du badge ci-dessus (ou, dans Obtainium, « Ajouter une application » avec l'adresse `https://github.com/THOMASZIMMER13/lisio-android`), puis installez.
+3. Connectez-vous à votre serveur Audiobookshelf.
+
+Obtainium suit les versions numérotées (`v1.1.66`, `v1.1.67`…) et prévient de chaque nouvelle version, sans aucun réglage particulier.
+
+### À la main
+
+1. Téléchargez `Lisio.apk` dans la [dernière version](https://github.com/THOMASZIMMER13/lisio-android/releases/latest).
 2. Ouvrez-le sur votre téléphone et autorisez l'installation depuis cette source.
 3. Connectez-vous à votre serveur Audiobookshelf.
 
 Lisio s'installe **à côté** de Lissen (identifiant `org.grakovne.lissen.access.preview`) : les deux applications peuvent cohabiter.
 
-Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés. Chaque version est numérotée (1.1.66, 1.1.67…) et ses nouveautés sont décrites sur la [page de la version](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest).
+Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés. Chaque version est numérotée (1.1.66, 1.1.67…) et ses nouveautés sont décrites sur la [page des versions](https://github.com/THOMASZIMMER13/lisio-android/releases).
 
 ## Vérifier un APK
 

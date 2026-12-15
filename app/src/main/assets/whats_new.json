@@ -1,5 +1,14 @@
 [
   {
+    "id": "2026-12-15-3",
+    "title": "15 décembre 2026, Android Auto et Obtainium",
+    "items": [
+      "Android Auto : la commande vocale fonctionne. « Ok Google, écoute Dune sur Lisio » lance le premier livre trouvé ; « écoute Lisio » reprend le livre en cours.",
+      "Android Auto : les livres en cours affichent leur progression, et un message demande de se connecter dans l'application quand aucun serveur n'est configuré.",
+      "Lisio peut s'installer et se mettre à jour avec Obtainium : voir le README du projet."
+    ]
+  },
+  {
     "id": "2026-12-15-2",
     "title": "15 décembre 2026, suite",
     "items": [
