@@ -38,7 +38,8 @@ class HostReachabilityMonitor
     private var pending: Job? = null
 
     override fun onCreate() {
-      check()
+      // at launch, at once: Home waits for this check before its first request
+      pending = scope.launch { runCheck() }
 
       runCatching {
         context
@@ -46,21 +47,36 @@ class HostReachabilityMonitor
           ?.registerNetworkCallback(
             NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
             object : ConnectivityManager.NetworkCallback() {
-              override fun onAvailable(network: Network) = check()
+              override fun onAvailable(network: Network) = onNetworkAvailable()
             },
           )
       }.onFailure { Timber.w(it, "Network changes not followed for the server address") }
     }
 
-    // a network that comes up settles for a moment; one check per burst of changes
-    private fun check() {
+    /**
+     * A network came up. Registering the callback reports the current network at once: that
+     * one is already being checked by the launch check, which is not restarted. A real change
+     * settles for a moment; one check per burst of changes, the screens waiting for it.
+     */
+    private fun onNetworkAvailable() {
+      if (launchCheckRunning) return
       pending?.cancel()
       pending =
         scope.launch {
+          // after the cancelled check has ended, so its end does not hide this one
+          hostProvider.checkStarting()
           delay(SETTLE_MS)
-          runCatching { hostProvider.checkReachable() }
-            .onFailure { Timber.w(it, "Server address check failed") }
+          runCheck()
         }
+    }
+
+    @Volatile
+    private var launchCheckRunning = true
+
+    private suspend fun runCheck() {
+      runCatching { hostProvider.checkReachable() }
+        .onFailure { Timber.w(it, "Server address check failed") }
+      launchCheckRunning = false
     }
 
     private companion object {

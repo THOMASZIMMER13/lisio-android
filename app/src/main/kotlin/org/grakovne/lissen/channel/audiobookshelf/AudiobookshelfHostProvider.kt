@@ -5,12 +5,20 @@ import android.net.ConnectivityManager
 import androidx.annotation.Keep
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.grakovne.lissen.common.NetworkService
@@ -38,7 +46,7 @@ class AudiobookshelfHostProvider
     private val session: SessionPreferences,
     private val connection: ConnectionPreferences,
     private val networkService: NetworkService,
-  ) {
+  ) : ServerReachability {
     // The address that answered when the usual one did not, for the network it was found on.
     private data class Failover(
       val host: Host,
@@ -78,50 +86,100 @@ class AudiobookshelfHostProvider
       return usualHost()
     }
 
+    /** What one round of probes found. */
+    private sealed interface Probe {
+      /** The address in use answers: nothing to change. */
+      data object CurrentAnswers : Probe
+
+      /** A backup address of the same server answers, and is now in use. */
+      data class Switched(
+        val host: Host,
+      ) : Probe
+
+      /** No address answers. */
+      data object NoneAnswers : Probe
+    }
+
     /**
      * The address in use does not answer: tries the main address and the saved local addresses
      * (whatever the Wi-Fi), keeps the first that is the same server, and returns it; null when
      * none answers, or when the address in use answers after all (the failure was elsewhere).
      * No request carrying the token goes to an address before it is recognized.
      */
-    suspend fun failover(): Host? =
+    suspend fun failover(): Host? = (probe() as? Probe.Switched)?.host
+
+    /**
+     * One round: the address in use and every other known address are asked at the same time
+     * (one probe timeout in all, not one per address), then the address in use is kept if it
+     * answers, else the first backup address, in order of preference, that is the same server.
+     */
+    private suspend fun probe(): Probe =
       failoverLock.withLock {
         withContext(Dispatchers.IO) {
-          val external = session.getHost() ?: return@withContext null
-          val current = provideHost()?.url
-
-          if (current != null && status(current) != null) {
-            rememberReference(current)
-            return@withContext null
-          }
-
+          val external = session.getHost() ?: return@withContext Probe.NoneAnswers
+          val current = provideHost()?.url?.let(::normalizeAddress)
           val locals = connection.getLocalUrls().map { it.route }
-          for (url in failoverCandidates(current, external, locals)) {
-            val candidate = status(url)
-            if (sameServer(candidate, referenceStatus).not()) {
-              if (candidate != null) Timber.w("Server address $url is not the same server, not used")
-              continue
+          val candidates = failoverCandidates(current, external, locals)
+
+          val statuses =
+            coroutineScope {
+              (listOfNotNull(current) + candidates)
+                .distinct()
+                .map { url -> async { url to status(url) } }
+                .awaitAll()
+                .toMap()
             }
 
-            val host = if (url == normalizeAddress(external)) Host.external(url) else Host.internal(url)
-            failover = Failover(host, currentNetworkId())
-            _failoverAddress.value = url
-            Timber.i("Server address: switched to ${if (host.type == HostType.INTERNAL) "a local" else "the main"} address")
-            return@withContext host
-          }
+          // the main address, when it answers, defines the server the others are checked against
+          statuses[normalizeAddress(external)]?.let { referenceStatus = it }
 
-          Timber.w("Server address: no address answers")
-          null
+          if (current != null && statuses[current] != null) return@withContext Probe.CurrentAnswers
+
+          candidates
+            .filter { statuses[it] != null && sameServer(statuses[it], referenceStatus).not() }
+            .forEach { Timber.w("Server address $it is not the same server, not used") }
+
+          val url =
+            firstSameServer(candidates, statuses, referenceStatus)
+              ?: return@withContext Probe.NoneAnswers.also { Timber.w("Server address: no address answers") }
+
+          val host = if (url == normalizeAddress(external)) Host.external(url) else Host.internal(url)
+          failover = Failover(host, currentNetworkId())
+          _failoverAddress.value = url
+          Timber.i("Server address: switched to ${if (host.type == HostType.INTERNAL) "a local" else "the main"} address")
+          Probe.Switched(host)
         }
       }
 
-    /** At launch and on a network change: the address in use is checked, a backup one taken if needed. */
+    // false while the check made at launch or after a network change is running
+    private val addressChecked = MutableStateFlow(false)
+
+    private val _serverReachable = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override val serverReachable: Flow<Unit> = _serverReachable.asSharedFlow()
+
+    /** A check is about to start (a network came up): the screens wait for it. */
+    fun checkStarting() {
+      addressChecked.value = false
+    }
+
+    override suspend fun awaitAddressChecked(timeoutMs: Long) {
+      withTimeoutOrNull(timeoutMs) { addressChecked.first { it } }
+    }
+
+    /**
+     * At launch and on a network change: the address in use is checked, a backup one taken if
+     * needed; the screens waiting for it go on, and those left offline reload when one answers.
+     */
     suspend fun checkReachable() {
-      if (session.getHost() == null) return
-      val current = provideHost()?.url ?: return
-      when (withContext(Dispatchers.IO) { status(current) }) {
-        null -> failover()
-        else -> withContext(Dispatchers.IO) { rememberReference(current) }
+      try {
+        if (session.getHost() == null) return
+        when (probe()) {
+          Probe.CurrentAnswers, is Probe.Switched -> _serverReachable.tryEmit(Unit)
+          Probe.NoneAnswers -> Unit
+        }
+      } finally {
+        addressChecked.value = true
       }
     }
 
@@ -155,12 +213,6 @@ class AudiobookshelfHostProvider
         ?.let(Host.Companion::internal)
         ?.also { Timber.d("Using internal host") }
         ?: externalHost.also { Timber.d("Using external host, no internal matches") }
-    }
-
-    private fun rememberReference(url: String) {
-      // only the main address defines the server; a local one is checked against it
-      if (normalizeAddress(url) != session.getHost()?.let(::normalizeAddress)) return
-      status(url)?.let { referenceStatus = it }
     }
 
     private fun clearFailover(reason: String) {

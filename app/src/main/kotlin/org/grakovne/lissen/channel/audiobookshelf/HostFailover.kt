@@ -44,3 +44,14 @@ internal fun sameServer(
 }
 
 private const val AUDIOBOOKSHELF = "audiobookshelf"
+
+/**
+ * Among [candidates] (in order of preference, as [failoverCandidates] gives them), the first
+ * whose /status answered in [statuses] and is the user's server; null when none is. The
+ * addresses are asked at the same time, so the choice waits for one probe, not one per address.
+ */
+internal fun firstSameServer(
+  candidates: List<String>,
+  statuses: Map<String, ServerStatus?>,
+  reference: ServerStatus?,
+): String? = candidates.firstOrNull { sameServer(statuses[it], reference) }

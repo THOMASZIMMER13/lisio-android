@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.grakovne.lissen.R
+import org.grakovne.lissen.channel.audiobookshelf.ServerReachability
 import org.grakovne.lissen.channel.common.OperationError
 import org.grakovne.lissen.channel.common.OperationResult
 import org.grakovne.lissen.common.announcement.AnnouncementBus
@@ -43,6 +44,7 @@ class HomeViewModel
     private val announcements: AnnouncementBus,
     private val downloadStarter: DownloadStarter,
     private val snapshots: HomeSnapshotStore,
+    private val reachability: ServerReachability = ServerReachability.NONE,
   ) : ViewModel() {
     private val _continueListening = MutableStateFlow<List<RecentBook>>(emptyList())
     val continueListening: StateFlow<List<RecentBook>> = _continueListening.asStateFlow()
@@ -92,6 +94,14 @@ class HomeViewModel
 
         // Keep the resolved favorites shelf in sync as favorites are added/removed.
         favoritesPreferences.favoritesFlow.collect { ids -> resolveFavorites(ids) }
+      }
+
+      // the server answers again (its address found at launch, or the network came back): Home
+      // left offline reloads by itself, no Refresh needed
+      viewModelScope.launch {
+        reachability.serverReachable.collect {
+          if (_offline.value && _loading.value.not()) refresh(force = true)
+        }
       }
     }
 
@@ -161,6 +171,11 @@ class HomeViewModel
       // which drives the polite "loading" announcement for screen readers.
       viewModelScope.launch {
         _loading.value = true
+
+        // At launch (or just after a network change) the address that answers is being found:
+        // the first request waits for it instead of timing out on the wrong address and leaving
+        // Home offline. The last Home is already shown meanwhile.
+        reachability.awaitAddressChecked(HOST_CHECK_TIMEOUT_MS)
 
         // Both shelves are fetched concurrently; each reports whether it succeeded.
         val results =
@@ -329,6 +344,9 @@ class HomeViewModel
 
 /** How long Home waits for the server before showing the downloaded books instead. */
 internal const val HOME_SERVER_TIMEOUT_MS = 5_000L
+
+// at most this long waiting for the address check (it asks every address at once, 3 s each)
+internal const val HOST_CHECK_TIMEOUT_MS = 8_000L
 
 /** How long a successful Home load stays fresh enough to skip reloading on a tab switch. */
 internal const val HOME_FRESHNESS_MS = 60_000L

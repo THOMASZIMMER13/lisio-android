@@ -30,6 +30,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.grakovne.lissen.R
+import org.grakovne.lissen.channel.audiobookshelf.ServerReachability
 import org.grakovne.lissen.common.announcement.AnnouncementBus
 import org.grakovne.lissen.common.announcement.toggleFavoriteAndAnnounce
 import org.grakovne.lissen.common.sortedBySeriesPosition
@@ -56,6 +57,7 @@ class LibraryViewModel
     private val favoritesPreferences: FavoritesPreferences,
     private val announcements: AnnouncementBus,
     private val downloadStarter: DownloadStarter,
+    private val reachability: ServerReachability = ServerReachability.NONE,
   ) : ViewModel() {
     val favorites: Flow<Set<String>> = favoritesPreferences.favoritesFlow
 
@@ -152,6 +154,13 @@ class LibraryViewModel
     // True while the list shows the downloaded books because the server is out of reach.
     private val _offline = MutableStateFlow(false)
     val offline: StateFlow<Boolean> = _offline.asStateFlow()
+
+    init {
+      // the server answers again: the list left on the downloaded books asks it once more
+      viewModelScope.launch {
+        reachability.serverReachable.collect { if (_offline.value) refreshLibrary() }
+      }
+    }
 
     /** Said once when the list switches to the downloaded books; Retry (refreshLibrary) asks the server again. */
     private fun onLibraryOfflineChanged(offline: Boolean) {
