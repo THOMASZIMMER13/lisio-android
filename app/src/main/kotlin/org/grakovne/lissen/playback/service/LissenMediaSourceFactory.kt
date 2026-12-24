@@ -21,6 +21,7 @@ data class FileClip(
   val fileId: String,
   val clipStart: Double,
   val clipEnd: Double,
+  val toFileEnd: Boolean = false,
 ) : Parcelable
 
 @UnstableApi
@@ -75,10 +76,10 @@ class LissenMediaSourceFactory(
               .build(),
           )
 
-      val (startUs, endUs) = clipBoundsUs(clipStart, clipEnd)
+      val (startUs, endUs) = clipBoundsUs(clipStart, clipEnd, toFileEnd)
 
       return when {
-        startUs == 0L && endUs == C.TIME_UNSET -> {
+        startUs == 0L && endUs == C.TIME_END_OF_SOURCE -> {
           source
         }
 
@@ -126,23 +127,23 @@ class LissenMediaSourceFactory(
 
   internal companion object {
     /**
-     * Converts clip bounds in seconds to microseconds, tolerating corrupted metadata.
-     *
-     * Durations coming from the server can be NaN or negative, which previously produced
-     * end positions smaller than start positions and made media3 reject the clip with
-     * "IllegalArgumentException". Invalid bounds degrade to playing from the start
-     * position until the end of the file instead of crashing the playback service.
+     * Converts clip bounds in seconds to microseconds. Valid start offsets are kept even when the
+     * end is open or the server supplied invalid bounds (NaN or negative durations, which media3
+     * would reject): such an end plays until the end of the file instead of crashing playback.
      */
     internal fun clipBoundsUs(
       clipStart: Double,
       clipEnd: Double,
+      endsAtFileEnd: Boolean = false,
     ): Pair<Long, Long> {
       val startUs = if (clipStart.isFinite() && clipStart > 0) (clipStart * 1_000_000).toLong() else 0L
+      // A VBR MP3 seek can shift sample timestamps by seconds. A hard cut at the
+      // nominal file duration would discard the last samples after such a seek (#595).
       val endUs =
-        when {
-          !clipEnd.isFinite() || clipEnd <= 0 -> C.TIME_UNSET
-          clipEnd * 1_000_000 <= startUs -> C.TIME_UNSET
-          else -> (clipEnd * 1_000_000).toLong()
+        if (endsAtFileEnd || !clipEnd.isFinite() || clipEnd * 1_000_000 <= startUs) {
+          C.TIME_END_OF_SOURCE
+        } else {
+          (clipEnd * 1_000_000).toLong()
         }
 
       return startUs to endUs
