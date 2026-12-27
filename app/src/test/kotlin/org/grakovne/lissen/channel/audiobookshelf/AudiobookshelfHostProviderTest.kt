@@ -1,10 +1,14 @@
 package org.grakovne.lissen.channel.audiobookshelf
 
 import android.content.Context
+import android.net.ConnectivityManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.grakovne.lissen.common.NetworkService
 import org.grakovne.lissen.domain.NetworkType
 import org.grakovne.lissen.domain.connection.LocalUrl
@@ -71,6 +75,30 @@ class AudiobookshelfHostProviderTest {
     every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
 
     assertEquals(Host("https://external.example", HostType.EXTERNAL), provider.provideHost())
+  }
+
+  @Test
+  fun `a backup address is dropped as soon as the main address is changed`() {
+    val localServer = MockWebServer()
+    localServer.start()
+    try {
+      localServer.enqueue(MockResponse.Builder().body("""{"app":"audiobookshelf","serverVersion":"2.37.1"}""").build())
+      val local = normalizeAddress(localServer.url("").toString())
+      every { context.getSystemService(ConnectivityManager::class.java) } returns null
+      every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
+      every { connection.getLocalUrls() } returns listOf(localUrl("HomeWiFi", local))
+      // the main address does not answer (nothing listens there): the local one is taken
+      every { session.getHost() } returns "http://127.0.0.1:9"
+
+      runBlocking { provider.checkReachable() }
+      assertEquals(Host(local, HostType.INTERNAL), provider.provideHost())
+
+      // another server typed in the settings: the old local address must not stand in for it
+      every { session.getHost() } returns "https://other.example"
+      assertEquals(Host("https://other.example", HostType.EXTERNAL), provider.provideHost())
+    } finally {
+      runCatching { localServer.close() }
+    }
   }
 
   private fun localUrl(

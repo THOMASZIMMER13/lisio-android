@@ -47,10 +47,18 @@ class AudiobookshelfHostProvider
     private val connection: ConnectionPreferences,
     private val networkService: NetworkService,
   ) : ServerReachability {
-    // The address that answered when the usual one did not, for the network it was found on.
+    // The address that answered when the usual one did not, for the network it was found on and
+    // the main address it stood in for: changing the main address in the settings drops it
+    // (upstream GrakovNe/lissen-android#632).
     private data class Failover(
       val host: Host,
       val network: String?,
+      val external: String,
+    )
+
+    private data class Reference(
+      val external: String,
+      val status: ServerStatus,
     )
 
     @Volatile
@@ -58,7 +66,13 @@ class AudiobookshelfHostProvider
 
     // what the main address said of itself (/status), to recognize the same server elsewhere
     @Volatile
-    private var referenceStatus: ServerStatus? = null
+    private var reference: Reference? = null
+
+    // only the current main address vouches for the others, never a previous server's answer
+    private val referenceStatus: ServerStatus?
+      get() = reference?.takeIf { it.external == currentExternal() }?.status
+
+    private fun currentExternal(): String? = session.getHost()?.let(::normalizeAddress)
 
     private val failoverLock = Mutex()
 
@@ -80,8 +94,11 @@ class AudiobookshelfHostProvider
     /** The address requests go to: the backup one while it is in use on this network, else the usual one. */
     fun provideHost(): Host? {
       failover?.let { current ->
-        if (current.network == currentNetworkId()) return current.host
-        clearFailover("the network changed")
+        when {
+          current.external != currentExternal() -> clearFailover("the main address changed")
+          current.network == currentNetworkId() -> return current.host
+          else -> clearFailover("the network changed")
+        }
       }
       return usualHost()
     }
@@ -132,7 +149,7 @@ class AudiobookshelfHostProvider
             }
 
           // the main address, when it answers, defines the server the others are checked against
-          statuses[normalizeAddress(external)]?.let { referenceStatus = it }
+          statuses[normalizeAddress(external)]?.let { reference = Reference(normalizeAddress(external), it) }
 
           candidates
             .filter { statuses[it] != null && sameServer(statuses[it], referenceStatus).not() }
@@ -144,7 +161,7 @@ class AudiobookshelfHostProvider
           if (url == current) return@withContext Probe.CurrentAnswers
 
           val host = if (url == normalizeAddress(external)) Host.external(url) else Host.internal(url)
-          failover = Failover(host, currentNetworkId())
+          failover = Failover(host, currentNetworkId(), normalizeAddress(external))
           // shown in the settings: a local address in use (the main one needs no mention)
           _failoverAddress.value = url.takeIf { host.type == HostType.INTERNAL }
           Timber.i("Server address: switched to ${if (host.type == HostType.INTERNAL) "a local" else "the main"} address")

@@ -464,6 +464,41 @@ class MediaRepository
     }
 
     /**
+     * A paused book that is still loaded moves forward to the position the server now has, when
+     * it was listened to further elsewhere (see [ForegroundProgressRefresher]). Nothing happens
+     * while playing, preparing, recovering or rebuilding the queue, nor if the listener moved
+     * the position while the server answered.
+     */
+    suspend fun refreshPausedPositionFromServer() {
+      val book = _playingBook.value ?: return
+      if (pausedAndSettled().not()) return
+      val before = totalPosition.value
+
+      val serverPosition =
+        withContext(Dispatchers.IO) { mediaChannel.fetchBook(book.id, book.libraryType) }
+          .fold(onSuccess = { it }, onFailure = { null })
+          ?.takeIf { it.id == book.id }
+          ?.progress
+          ?.currentTime
+      val target = positionToAdopt(before, serverPosition) ?: return
+
+      val unchanged = _playingBook.value?.id == book.id && abs(totalPosition.value - before) < 0.5
+      if (unchanged.not() || pausedAndSettled().not()) return
+
+      Timber.d("Paused book listened elsewhere: moving ${book.id} from ${before.toInt()}s to ${target.toInt()}s")
+      seekTo(target)
+    }
+
+    private fun pausedAndSettled(): Boolean =
+      ::mediaController.isInitialized &&
+        _isPlaybackReady.value &&
+        _isPlaying.value.not() &&
+        mediaController.playWhenReady.not() &&
+        _playAfterPrepare.value.not() &&
+        queueRebuildInFlight.not() &&
+        _playbackInterruption.value == PlaybackInterruption.NONE
+
+    /**
      * Whether [reorderPlayingItem] would act right now; the UI keeps the ordering sheet inert
      * otherwise, so that a tap never fails silently.
      */
