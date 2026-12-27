@@ -86,6 +86,7 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             ./gradlew :app:connectedDebugAndroidTest ${{ steps.select.outputs.args }} -Proom.schemaLocation=$GITHUB_WORKSPACE/app/schemas
+            bash .github/scripts/optimized-apk-checks.sh "${{ inputs.e2e }}"
 
       - name: Upload test results
         if: always()
@@ -95,4 +96,5 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            minifiedTest/build/outputs/androidTest-results/
           if-no-files-found: ignore

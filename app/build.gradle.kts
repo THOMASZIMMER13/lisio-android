@@ -168,15 +168,15 @@ android {
     }
     // The build used day to day, "Lisio" (src/preview): its own application id, so it installs
     // next to an earlier debug build or a release instead of replacing it; plain icon, version
-    // without suffix. Declared after `debug`, which it starts from.
+    // without suffix. Built like a release: not debuggable (no computer plugged in can read its
+    // data or attach to it) and optimized by R8 (far smaller and faster). Same id and same key
+    // as before, so it updates the installed Lisio in place and keeps its data.
     create("preview") {
-      initWith(getByName("debug"))
+      initWith(getByName("release"))
       applicationIdSuffix = ".preview"
-      // no suffix: the version reads as is (and not the " (DEBUG)" inherited from debug)
       versionNameSuffix = null
-      matchingFallbacks.add("debug")
-      enableUnitTestCoverage = false
-      enableAndroidTestCoverage = false
+      isDebuggable = false
+      matchingFallbacks.add("release")
       signingConfig =
         when (project.hasProperty("PREVIEW_STORE_FILE")) {
           true -> signingConfigs.getByName("preview")
