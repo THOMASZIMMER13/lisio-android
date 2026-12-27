@@ -61,6 +61,7 @@ fun LissenModalBottomSheet(
  * Material's sheet handle is 32 dp wide, under the 48 dp TalkBack and Android ask of a touch
  * target: the same handle, centred in a 48 dp area. Its expand and close actions are unchanged.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccessibleDragHandle() {
   Box(
