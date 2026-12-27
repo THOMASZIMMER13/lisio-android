@@ -21,9 +21,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.grakovne.lissen.channel.common.sslBypassHosts
 import org.grakovne.lissen.common.NetworkService
 import org.grakovne.lissen.common.moshi
+import org.grakovne.lissen.common.withSslBypass
+import org.grakovne.lissen.common.withTrustedCertificates
 import org.grakovne.lissen.domain.NetworkType
+import org.grakovne.lissen.domain.connection.ServerRequestHeader
 import org.grakovne.lissen.persistence.preferences.ConnectionPreferences
 import org.grakovne.lissen.persistence.preferences.SessionPreferences
 import org.grakovne.lissen.ui.screens.common.hasLocalNetworkPermission
@@ -81,13 +85,50 @@ class AudiobookshelfHostProvider
     /** The backup address in use (null: the usual one), shown in the connection settings. */
     val failoverAddress: StateFlow<String?> = _failoverAddress.asStateFlow()
 
-    private val probeClient =
-      OkHttpClient
-        .Builder()
+    /**
+     * The client the addresses are asked with: the same connection settings as every other
+     * request (the "ignore SSL errors" option for the user's own servers, the client
+     * certificate, the custom headers a proxy may require, the User-Agent), so that a server
+     * behind such a proxy or with its own certificate is not taken for one that does not
+     * answer. Never the token: an address is not trusted before it is recognized. Built for
+     * each round, since these settings can change at any time.
+     */
+    private fun probeClient(): OkHttpClient {
+      val headers = connection.getCustomHeaders() + ServerRequestHeader("User-Agent", connection.getUserAgent())
+      val alias = connection.getClientCertAlias()
+      val builder = OkHttpClient.Builder()
+
+      val secured =
+        when (connection.getSslBypass()) {
+          true -> {
+            val hosts = sslBypassHosts(session.getHost(), connection.getLocalUrls().map { it.route }, targetHost = null)
+            builder.withSslBypass(context, alias, hosts)
+          }
+
+          false -> {
+            builder.withTrustedCertificates(context, alias)
+          }
+        }
+
+      return secured
+        .addInterceptor { chain -> chain.proceed(withProbeHeaders(chain.request(), headers)) }
         .connectTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .callTimeout(PROBE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
+    }
+
+    private fun withProbeHeaders(
+      request: Request,
+      headers: List<ServerRequestHeader>,
+    ): Request =
+      request
+        .newBuilder()
+        .apply {
+          headers
+            .filter { it.name.isNotBlank() && it.value.isNotBlank() }
+            .forEach { header -> runCatching { header(header.name, header.value) } }
+        }.build()
 
     private val statusAdapter = moshi.adapter(ServerStatus::class.java)
 
@@ -138,12 +179,13 @@ class AudiobookshelfHostProvider
           val current = provideHost()?.url?.let(::normalizeAddress)
           val locals = localRoutes()
           val candidates = failoverCandidates(current, external, locals)
+          val client = probeClient()
 
           val statuses =
             coroutineScope {
               (listOfNotNull(current) + candidates)
                 .distinct()
-                .map { url -> async { url to status(url) } }
+                .map { url -> async { url to status(url, client) } }
                 .awaitAll()
                 .toMap()
             }
@@ -222,9 +264,12 @@ class AudiobookshelfHostProvider
       Timber.i("Server address: back to the usual address ($reason)")
     }
 
-    private fun status(url: String): ServerStatus? =
+    private fun status(
+      url: String,
+      client: OkHttpClient,
+    ): ServerStatus? =
       runCatching {
-        probeClient
+        client
           .newCall(Request.Builder().url("${normalizeAddress(url)}/status").build())
           .execute()
           .use { response ->

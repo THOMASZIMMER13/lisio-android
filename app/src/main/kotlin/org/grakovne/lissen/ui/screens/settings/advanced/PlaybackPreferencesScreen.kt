@@ -108,6 +108,8 @@ fun PlaybackPreferencesScreen(
         ) { viewModel.preferSoftwareCodecsEnabled(it) }
 
         AudioFocusLossPolicyComposable(viewModel)
+
+        BatteryOptimizationComposable()
       }
 
       if (softwareCodecsEnabledOnStart != softwareCodecsEnabled) {

@@ -542,4 +542,7 @@
     <string name="import_config_failed_toast">Impossible d\'importer les réglages, le fichier est peut-être invalide</string>
     <string name="a11y_player_loading">Chargement du livre</string>
     <string name="a11y_connection_info">Détails de la connexion</string>
+    <string name="battery_optimization_title">Optimisation de la batterie</string>
+    <string name="battery_optimization_on">Activée : Android peut arrêter la lecture ou les téléchargements à écran éteint. Touchez pour la désactiver.</string>
+    <string name="battery_optimization_off">Désactivée pour Lisio : lecture et téléchargements continuent à écran éteint.</string>
 </resources>

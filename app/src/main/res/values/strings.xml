@@ -538,4 +538,7 @@
     <plurals name="listening_stats_streak"><item quantity="one">%d day of listening in a row</item><item quantity="other">%d days of listening in a row</item></plurals>
     <string name="a11y_player_loading">Loading the book</string>
     <string name="a11y_connection_info">Connection details</string>
+    <string name="battery_optimization_title">Battery optimization</string>
+    <string name="battery_optimization_on">On: Android may stop playback or downloads with the screen off. Tap to turn it off.</string>
+    <string name="battery_optimization_off">Off for Lisio: playback and downloads keep going with the screen off.</string>
 </resources>

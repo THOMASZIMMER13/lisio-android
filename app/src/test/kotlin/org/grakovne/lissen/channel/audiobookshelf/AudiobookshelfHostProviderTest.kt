@@ -12,6 +12,7 @@ import mockwebserver3.MockWebServer
 import org.grakovne.lissen.common.NetworkService
 import org.grakovne.lissen.domain.NetworkType
 import org.grakovne.lissen.domain.connection.LocalUrl
+import org.grakovne.lissen.domain.connection.ServerRequestHeader
 import org.grakovne.lissen.persistence.preferences.ConnectionPreferences
 import org.grakovne.lissen.persistence.preferences.SessionPreferences
 import org.grakovne.lissen.ui.screens.common.hasLocalNetworkPermission
@@ -85,6 +86,8 @@ class AudiobookshelfHostProviderTest {
       localServer.enqueue(MockResponse.Builder().body("""{"app":"audiobookshelf","serverVersion":"2.37.1"}""").build())
       val local = normalizeAddress(localServer.url("").toString())
       every { context.getSystemService(ConnectivityManager::class.java) } returns null
+      every { connection.getClientCertAlias() } returns null
+      every { connection.getSslBypass() } returns false
       every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
       every { connection.getLocalUrls() } returns listOf(localUrl("HomeWiFi", local))
       // the main address does not answer (nothing listens there): the local one is taken
@@ -98,6 +101,34 @@ class AudiobookshelfHostProviderTest {
       assertEquals(Host("https://other.example", HostType.EXTERNAL), provider.provideHost())
     } finally {
       runCatching { localServer.close() }
+    }
+  }
+
+  @Test
+  fun `addresses are asked with the custom headers and the User-Agent, never the token`() {
+    val server = MockWebServer()
+    server.start()
+    try {
+      server.enqueue(MockResponse.Builder().body("""{"app":"audiobookshelf","serverVersion":"2.37.1"}""").build())
+      every { context.getSystemService(ConnectivityManager::class.java) } returns null
+      every { connection.getClientCertAlias() } returns null
+      every { connection.getSslBypass() } returns false
+      every { connection.getCustomHeaders() } returns listOf(ServerRequestHeader("CF-Access-Client-Id", "abc"))
+      every { connection.getUserAgent() } returns "Lisio/1.1"
+      every { networkService.getCurrentNetworkType() } returns NetworkType.WIFI
+      every { connection.getLocalUrls() } returns emptyList()
+      every { session.getHost() } returns normalizeAddress(server.url("").toString())
+      every { session.getToken() } returns "secret-token"
+
+      runBlocking { provider.checkReachable() }
+
+      val request = server.takeRequest()
+      assertEquals("/status", request.url.encodedPath)
+      assertEquals("abc", request.headers["CF-Access-Client-Id"])
+      assertEquals("Lisio/1.1", request.headers["User-Agent"])
+      assertNull(request.headers["Authorization"])
+    } finally {
+      runCatching { server.close() }
     }
   }
 
