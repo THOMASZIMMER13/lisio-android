@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.grakovne.lissen.R
+import org.grakovne.lissen.ui.components.AccessibleDragHandle
 import org.grakovne.lissen.ui.screens.settings.composable.settingsItem
 import org.grakovne.lissen.viewmodel.CachingModelView
 
@@ -67,6 +68,7 @@ fun ClearThumbnailCacheComposable(cachingModelView: CachingModelView) {
       containerColor = colorScheme.surface,
       onDismissRequest = { showConfirmation = false },
       sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+      dragHandle = { AccessibleDragHandle() },
     ) {
       Column(
         modifier =

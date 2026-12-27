@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.grakovne.lissen.ui.components.AccessibleDragHandle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,6 +31,7 @@ fun ConfirmationBottomSheetComposable(
     containerColor = colorScheme.surface,
     onDismissRequest = onDismissRequest,
     sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    dragHandle = { AccessibleDragHandle() },
   ) {
     Column(
       modifier =
