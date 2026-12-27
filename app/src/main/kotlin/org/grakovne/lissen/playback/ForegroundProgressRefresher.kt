@@ -1,8 +1,10 @@
 package org.grakovne.lissen.playback
 
+import androidx.annotation.OptIn
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.media3.common.util.UnstableApi
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module
@@ -24,8 +26,10 @@ import javax.inject.Singleton
  * listened to elsewhere in the meantime (the web player, another phone). Its position is asked
  * again from the server and the player moves forward to it, so that play does not restart
  * from the old spot and then send that old spot back over the newer one. Adapted from
- * upstream GrakovNe/lissen-android#619.
+ * upstream GrakovNe/lissen-android#619. Opted in to Media3's unstable API, which MediaRepository
+ * is built on.
  */
+@OptIn(UnstableApi::class)
 @Singleton
 class ForegroundProgressRefresher
   @Inject
