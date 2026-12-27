@@ -2,6 +2,7 @@ package org.grakovne.lissen.common.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.annotation.Keep
 import androidx.core.content.FileProvider
 import com.squareup.moshi.Json
@@ -115,24 +116,33 @@ class AppUpdater
     /** The commit of this build, shortened as shown to the user. */
     fun installedCommit(): String = BuildConfig.GIT_SHA
 
+    /**
+     * Asks for the newest versioned release (the one marked latest, never missing: the CI
+     * publishes the next one before anything else changes), and the "lisio-latest" one only if
+     * GitHub does not answer that.
+     */
     suspend fun check(): UpdateCheck =
       withContext(Dispatchers.IO) {
-        runCatching {
-          val request =
-            Request
-              .Builder()
-              .url(RELEASE_URL)
-              .header("Accept", "application/vnd.github+json")
-              .build()
-
-          client.newCall(request).execute().use { response ->
-            if (response.isSuccessful.not()) return@use UpdateCheck.Failed
-            val release = response.body.string().let { adapter.fromJson(it) } ?: return@use UpdateCheck.Failed
-            updateFrom(release, installedCommit())
-          }
-        }.onFailure { Timber.w(it, "Update check failed") }
-          .getOrDefault(UpdateCheck.Failed)
+        removeLeftovers()
+        fetchRelease(LATEST_RELEASE_URL)?.let { return@withContext updateFrom(it, installedCommit()) }
+        fetchRelease(LEGACY_RELEASE_URL)?.let { updateFrom(it, installedCommit()) } ?: UpdateCheck.Failed
       }
+
+    private fun fetchRelease(url: String): GithubRelease? =
+      runCatching {
+        val request =
+          Request
+            .Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .build()
+
+        client.newCall(request).execute().use { response ->
+          if (response.isSuccessful.not()) return@use null
+          response.body.string().let { adapter.fromJson(it) }
+        }
+      }.onFailure { Timber.w(it, "Update check failed for $url") }
+        .getOrNull()
 
     /**
      * Downloads the APK into the cache ([onProgress] from 0 to 100), written to a temporary
@@ -173,6 +183,13 @@ class AppUpdater
               return@use null
             }
 
+            // the whole file arrived: it must also be Lisio, signed with the same key, and newer
+            // than this one, or the installer would fail only after the user confirmed
+            if (isInstallableUpdate(temporary).not()) {
+              temporary.delete()
+              return@use null
+            }
+
             target.delete()
             temporary.renameTo(target)
             target
@@ -180,6 +197,45 @@ class AppUpdater
         }.onFailure { Timber.w(it, "Update download failed") }
           .getOrNull()
       }
+
+    /** Same app, same signing key, a higher version: what Android installs over this one. */
+    private fun isInstallableUpdate(apk: File): Boolean {
+      val packageManager = context.packageManager
+      val archive =
+        packageManager.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
+          ?: return false.also { Timber.w("Update rejected: not an APK") }
+      if (archive.packageName != context.packageName) {
+        Timber.w("Update rejected: another app (${archive.packageName})")
+        return false
+      }
+
+      val installed = packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+      if (archive.longVersionCode <= installed.longVersionCode) {
+        Timber.w("Update rejected: version ${archive.longVersionCode} is not newer than ${installed.longVersionCode}")
+        return false
+      }
+
+      // some Android versions read no certificate from an archive: the installer still checks
+      val archiveSigners = archive.signingInfo?.apkContentsSigners?.toSet() ?: return true
+      val installedSigners = installed.signingInfo?.apkContentsSigners?.toSet() ?: return true
+      return (archiveSigners == installedSigners).also { same ->
+        if (same.not()) Timber.w("Update rejected: signed with another key")
+      }
+    }
+
+    /**
+     * An update downloaded earlier and since installed (or abandoned, or cut short) would stay
+     * in the cache for good, about 30 MB: it is removed once it is not newer than this build.
+     */
+    fun removeLeftovers() {
+      runCatching {
+        val folder = File(context.cacheDir, UPDATE_FOLDER)
+        folder.listFiles()?.forEach { file ->
+          val stillUseful = file.name == APK_NAME && isInstallableUpdate(file)
+          if (stillUseful.not()) file.delete()
+        }
+      }.onFailure { Timber.w(it, "Could not clean the update folder") }
+    }
 
     /** Whether Lisio may hand an APK to the installer ("Install unknown apps" granted). */
     fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
@@ -199,7 +255,8 @@ class AppUpdater
     }
 
     private companion object {
-      const val RELEASE_URL = "https://api.github.com/repos/THOMASZIMMER13/lisio-android/releases/tags/lisio-latest"
+      const val LATEST_RELEASE_URL = "https://api.github.com/repos/THOMASZIMMER13/lisio-android/releases/latest"
+      const val LEGACY_RELEASE_URL = "https://api.github.com/repos/THOMASZIMMER13/lisio-android/releases/tags/lisio-latest"
       const val UPDATE_FOLDER = "updates"
       const val APK_NAME = "Lisio.apk"
       const val BUFFER_SIZE = 64 * 1024

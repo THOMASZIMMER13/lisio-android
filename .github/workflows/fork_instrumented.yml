@@ -2,14 +2,18 @@ name: Fork instrumented tests
 
 # The upstream instrumented workflow needs its self-hosted runner and is skipped on forks.
 # This one runs the instrumented tests on a GitHub-hosted emulator: database migrations,
-# playback, cache, Android Auto tree, widgets and component UI tests, at every push, in its own
-# workflow so it never delays the APK. The end-to-end tests (package org.grakovne.lissen.ui,
-# *E2ETest) sign in to the public upstream demo server, which this fork does not control: they
-# run only when asked (Actions > Fork instrumented tests > Run workflow > end-to-end).
+# playback, cache, Android Auto tree, widgets and component UI tests, at every push: called by
+# Fork APK, whose release waits for them (the APK itself is uploaded first, never delayed).
+# The end-to-end tests (package org.grakovne.lissen.ui, *E2ETest) sign in to the public
+# upstream demo server, which this fork does not control: they run only when asked
+# (Actions > Fork instrumented tests > Run workflow > end-to-end).
 
 on:
-  push:
-    branches: [ "**" ]
+  workflow_call:
+    inputs:
+      e2e:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       e2e:

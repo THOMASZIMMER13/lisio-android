@@ -1,7 +1,7 @@
 # Lisio
 
 [![Build Lisio](https://github.com/THOMASZIMMER13/lisio-android/actions/workflows/fork_apk.yml/badge.svg)](https://github.com/THOMASZIMMER13/lisio-android/actions/workflows/fork_apk.yml)
-[![Dernière version](https://img.shields.io/github/v/release/THOMASZIMMER13/lisio-android?include_prereleases&label=version)](https://github.com/THOMASZIMMER13/lisio-android/releases/tag/lisio-latest)
+[![Dernière version](https://img.shields.io/github/v/release/THOMASZIMMER13/lisio-android?label=version)](https://github.com/THOMASZIMMER13/lisio-android/releases/latest)
 
 Lisio est un client Android pour [Audiobookshelf](https://www.audiobookshelf.org/), pensé pour écouter ses livres audio **au lecteur d'écran** (TalkBack et autres), sans avoir besoin de regarder l'écran.
 
@@ -65,7 +65,7 @@ Obtainium suit les versions numérotées (`v1.1.66`, `v1.1.67`…) et prévient 
 
 Lisio s'installe **à côté** de Lissen (identifiant `org.grakovne.lissen.access.preview`) : les deux applications peuvent cohabiter.
 
-Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés. Chaque version est numérotée (1.1.66, 1.1.67…) et ses nouveautés sont décrites sur la [page des versions](https://github.com/THOMASZIMMER13/lisio-android/releases).
+Les versions suivantes s'installent ensuite depuis **Réglages > Mise à jour** : Lisio y propose chaque nouvelle version publiée par l'intégration continue de ce dépôt, une fois tous ses tests passés, y compris ceux sur émulateur. Chaque version est numérotée (1.1.66, 1.1.67…) et ses nouveautés sont décrites sur la [page des versions](https://github.com/THOMASZIMMER13/lisio-android/releases).
 
 ## Vérifier un APK
 

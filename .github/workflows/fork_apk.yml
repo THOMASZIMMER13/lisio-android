@@ -14,9 +14,8 @@ jobs:
     if: github.repository != 'GrakovNe/lissen-android'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # writes the "lisio-latest" release the app updates itself from
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - uses: actions/checkout@v5
@@ -150,14 +149,40 @@ jobs:
             app/lint-baseline.xml
           if-no-files-found: ignore
 
-      # The tested preview APK ("Lisio", fixed key) becomes the "lisio-latest" release, from which
-      # the app updates itself (Settings > Update): only once the unit tests and lint passed, and
-      # only for the working branches. The release targets this commit, which the app compares
-      # with its own (BuildConfig.GIT_SHA).
-      - name: Publish lisio-latest release
-        # the working branch only: main, updated to the same commits, would publish them again
-        # under another run number
-        if: success() && github.ref_name == 'feat/bottom-navigation-tabs'
+  # The emulator tests, called from here (no longer on their own at each push) so that the
+  # release below waits for them.
+  instrumented:
+    if: github.repository != 'GrakovNe/lissen-android'
+    uses: ./.github/workflows/fork_instrumented.yml
+
+  # The tested preview APK ("Lisio", fixed key) becomes the releases the app updates itself
+  # from (Settings > Update) and Obtainium follows: only once the unit tests, lint and the
+  # emulator tests passed (including the start of the optimized APK itself), and only for the
+  # working branch. Each release targets this commit, which the app compares with its own
+  # (BuildConfig.GIT_SHA).
+  publish:
+    # the working branch only: main, updated to the same commits, would publish them again
+    # under another run number
+    if: github.repository != 'GrakovNe/lissen-android' && github.ref_name == 'feat/bottom-navigation-tabs'
+    needs: [ apk, instrumented ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set short commit id
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Download preview APK
+        uses: actions/download-artifact@v5
+        with:
+          name: lisio-preview-${{ env.short_sha }}
+          path: preview
+
+      - name: Publish the releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -168,26 +193,30 @@ jobs:
             echo "Not the latest commit of ${GITHUB_REF_NAME} (${head}), not published."
             exit 0
           fi
-          cp app/build/outputs/apk/preview/*.apk "$RUNNER_TEMP/Lisio.apk"
-          gh release delete lisio-latest --yes --cleanup-tag || true
+          apk=$(ls preview/*.apk | head -n 1)
+          cp "$apk" "$RUNNER_TEMP/Lisio.apk"
           # the version the app shows (versionName 1.1.<run>), and the newest notes of
           # assets/whats_new.json, the same ones the app shows after the update
           version="1.1.${GITHUB_RUN_NUMBER}"
           jq -r '.[0] | "## " + .title + "\n\n" + (.items | map("- " + .) | join("\n"))' app/src/main/assets/whats_new.json > "$RUNNER_TEMP/notes.md"
           printf '\n\nCommit %s\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/notes.md"
-          gh release create lisio-latest "$RUNNER_TEMP/Lisio.apk" \
-            --target "$GITHUB_SHA" \
-            --title "Lisio $version" \
-            --notes-file "$RUNNER_TEMP/notes.md" \
-            --prerelease
 
-          # Obtainium follows the versioned release marked latest: its tag (v1.1.<run>) is the
-          # version the app shows, so it detects each update without any setting
+          # The versioned release marked latest comes first: the app (releases/latest) and
+          # Obtainium (its tag v1.1.<run> is the version the app shows) read it, and the
+          # previous one stays in place until this one exists, so a check never finds nothing.
           gh release create "v$version" "$RUNNER_TEMP/Lisio.apk" \
             --target "$GITHUB_SHA" \
             --title "Lisio $version" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             --latest
+
+          # "lisio-latest": what versions before 1.1.80 check, kept for them
+          gh release delete lisio-latest --yes --cleanup-tag || true
+          gh release create lisio-latest "$RUNNER_TEMP/Lisio.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Lisio $version" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --prerelease
 
           # only the last 10 versioned releases are kept (v1.0.0, the first, stays)
           gh release list --limit 200 --json tagName --jq '.[].tagName' \
