@@ -343,7 +343,7 @@
     <string name="home_load_failed">Some of your Home could not be loaded. Check your connection.</string>
     <string name="home_retry">Retry</string>
     <string name="a11y_playback_interrupted_retrying">Playback interrupted, retrying…</string>
-    <string name="a11y_playback_interrupted_failed">Playback interrupted. Press play to try again.</string>
+    <string name="a11y_playback_interrupted_failed">Playback interrupted. Press play to try again; if the connection was lost, playback resumes on its own once it is back.</string>
     <string name="a11y_playback_resumed">Playback resumed</string>
     <string name="announcement_download_started">Download started: %1$s</string>
     <string name="announcement_download_start_failed">Unable to start the download</string>

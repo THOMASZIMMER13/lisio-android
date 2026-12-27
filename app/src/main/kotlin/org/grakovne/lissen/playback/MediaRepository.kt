@@ -109,6 +109,7 @@ class MediaRepository
     private val _playbackInterruption = MutableStateFlow(PlaybackInterruption.NONE)
     val playbackInterruption: StateFlow<PlaybackInterruption> = _playbackInterruption.asStateFlow()
     private var playbackRetryAttempt = 0
+    private var playbackLongRetryAttempt = 0
     private var playbackRetryJob: Job? = null
 
     // the speed of the book being played: its own (chosen in the player) or the default one
@@ -591,8 +592,9 @@ class MediaRepository
           ?.takeIf { isRetryablePlaybackError(error.errorCode) }
 
       if (delayMs == null) {
-        Timber.w("Playback interrupted, not retrying: attempt=$playbackRetryAttempt, code=${error.errorCodeName}")
+        Timber.w("Playback interrupted, quick retries over: attempt=$playbackRetryAttempt, code=${error.errorCodeName}")
         _playbackInterruption.value = PlaybackInterruption.FAILED
+        retryWhenTheConnectionReturns(error)
         return
       }
 
@@ -612,10 +614,34 @@ class MediaRepository
         }
     }
 
+    /**
+     * The quick retries did not get through (the network is gone for longer: a tunnel, a car
+     * park, a server restart). The book stays stopped, announced as such, but playback comes
+     * back by itself as soon as the phone is connected again, for up to about ten minutes,
+     * exactly where it stopped. A pause from the listener meanwhile is kept: preparing again
+     * only buffers.
+     */
+    private fun retryWhenTheConnectionReturns(error: PlaybackException) {
+      if (!shouldRetryLater(error.errorCode, playbackLongRetryAttempt)) return
+
+      playbackLongRetryAttempt++
+      playbackRetryJob?.cancel()
+      playbackRetryJob =
+        scope.launch {
+          awaitBetterConnection(context, LONG_RETRY_WAIT_MS)
+          val stillStopped = _playbackInterruption.value == PlaybackInterruption.FAILED
+          if (stillStopped && ::mediaController.isInitialized && _playingBook.value != null) {
+            Timber.d("Trying the book again after the interruption: attempt $playbackLongRetryAttempt")
+            mediaController.prepare()
+          }
+        }
+    }
+
     private fun resetPlaybackRecovery() {
       playbackRetryJob?.cancel()
       playbackRetryJob = null
       playbackRetryAttempt = 0
+      playbackLongRetryAttempt = 0
       _playbackInterruption.value = PlaybackInterruption.NONE
     }
 

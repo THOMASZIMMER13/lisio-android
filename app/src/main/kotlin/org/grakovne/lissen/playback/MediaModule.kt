@@ -11,6 +11,7 @@ import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -94,6 +95,9 @@ object MediaModule {
             ).build(),
           true,
         ).setRenderersFactory(renderersFactory)
+        // Media3's default (50 s ahead) is tuned for video; an audiobook is light, so a few
+        // minutes ahead ride out a tunnel, a lift or a Wi-Fi handover without a cut.
+        .setLoadControl(audiobookLoadControl())
         .setMediaSourceFactory(
           LissenMediaSourceFactory(
             mediaSourceFactory =
@@ -115,6 +119,22 @@ object MediaModule {
     return player
   }
 
+  @OptIn(UnstableApi::class)
+  internal fun audiobookLoadControl(): DefaultLoadControl =
+    DefaultLoadControl
+      .Builder()
+      .setBufferDurationsMs(
+        AUDIO_MIN_BUFFER_MS,
+        AUDIO_MAX_BUFFER_MS,
+        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+        DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+      )
+      // a cap in memory for very high bitrates (lossless files): a few minutes of 128 kb/s
+      // weigh about 5 MB, the cap only matters above roughly 1 Mb/s
+      .setTargetBufferBytes(AUDIO_TARGET_BUFFER_BYTES)
+      .setPrioritizeTimeOverSizeThresholds(false)
+      .build()
+
   private fun buildPlaybackCacheLimit(ctx: Context): Long {
     val baseFolder =
       ctx
@@ -132,6 +152,10 @@ object MediaModule {
   private const val MAX_CACHE_BYTES = 128L * 1024 * 1024
   private const val KEEP_FREE_BYTES = 20L * 1024 * 1024
   private const val MIN_CACHE_BYTES = 10L * 1024 * 1024
+
+  internal const val AUDIO_MIN_BUFFER_MS = 120_000
+  internal const val AUDIO_MAX_BUFFER_MS = 300_000
+  private const val AUDIO_TARGET_BUFFER_BYTES = 32 * 1024 * 1024
 }
 
 @UnstableApi

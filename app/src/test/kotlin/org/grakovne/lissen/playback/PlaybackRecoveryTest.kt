@@ -34,6 +34,25 @@ class PlaybackRecoveryTest {
   }
 
   @Nested
+  inner class RetriesWhenTheConnectionReturns {
+    @Test
+    fun `a network failure keeps being retried for about ten minutes`() {
+      val code = PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+
+      assertTrue(shouldRetryLater(code, longAttempt = 0))
+      assertTrue(shouldRetryLater(code, longAttempt = LONG_RETRY_ATTEMPTS - 1))
+      assertFalse(shouldRetryLater(code, longAttempt = LONG_RETRY_ATTEMPTS))
+      assertTrue(LONG_RETRY_ATTEMPTS * LONG_RETRY_WAIT_MS >= 10 * 60_000L)
+    }
+
+    @Test
+    fun `a broken file is never retried later`() {
+      assertFalse(shouldRetryLater(PlaybackException.ERROR_CODE_DECODING_FAILED, longAttempt = 0))
+      assertFalse(shouldRetryLater(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, longAttempt = 0))
+    }
+  }
+
+  @Nested
   inner class RetryDelays {
     @Test
     fun `delays grow then retries are exhausted`() {
