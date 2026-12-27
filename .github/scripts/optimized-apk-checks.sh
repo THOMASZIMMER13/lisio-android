@@ -2,7 +2,8 @@
 # Checks of the optimized (R8) APK on the emulator, run by fork_instrumented.yml.
 #  1. The APK people install ("Lisio", preview build): installed and opened; fails the run if it
 #     crashes or is not running 10 s later (a class R8 removed or renamed shows up at once).
-#  2. With "e2e" (first argument "true"): the whole upstream journey (sign in, library,
+#  2. A chaos test on it: random use, failing on a crash or a freeze.
+#  3. With "e2e" (first argument "true"): the whole upstream journey (sign in, library,
 #     playback, player tabs, settings, widgets, shortcuts) on the same R8 build, against the
 #     public demo server.
 set -euo pipefail
@@ -24,6 +25,22 @@ if ! adb shell pidof "$package"; then
   exit 1
 fi
 echo "Optimized APK started fine"
+
+# Chaos test: 1500 random taps, swipes and key presses on the same APK (fixed seed, so a
+# failure can be replayed with the same events; system keys left out so it stays in Lisio).
+# Fails the run on a crash or an "application not responding".
+adb logcat -c
+monkey_log="$(mktemp)"
+adb shell monkey -p "$package" -s 4242 --throttle 120 --pct-syskeys 0 --pct-anyevent 0 \
+  --ignore-security-exceptions -v 1500 > "$monkey_log" 2>&1 || true
+if grep -E "// CRASH|// NOT RESPONDING|Monkey aborted" "$monkey_log" \
+  || adb logcat -d | grep -E "AndroidRuntime: Process: $package|ANR in $package"; then
+  echo "The optimized APK crashed or froze under random use"
+  tail -n 60 "$monkey_log"
+  adb logcat -d | grep -A 40 -E "FATAL EXCEPTION|ANR in" || true
+  exit 1
+fi
+echo "Optimized APK survived 1500 random events"
 
 if [ "${1:-false}" = "true" ]; then
   results=minifiedTest/build/outputs/androidTest-results

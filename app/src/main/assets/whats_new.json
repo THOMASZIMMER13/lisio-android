@@ -1,5 +1,19 @@
 [
   {
+    "id": "2026-12-27-1",
+    "title": "27 décembre 2026, fiabilité",
+    "items": [
+      "Lecture en streaming : après une coupure de réseau plus longue (tunnel, parking, redémarrage du serveur), la lecture reprend d'elle-même au retour de la connexion, pendant une dizaine de minutes, exactement où elle s'était arrêtée. Le lecteur garde aussi plusieurs minutes d'avance au lieu de 50 secondes.",
+      "Un livre en pause écouté entre-temps ailleurs (lecteur web, autre téléphone) avance à la bonne position quand vous revenez dans Lisio, sans jamais reculer.",
+      "Tous les textes sont maintenant en français, y compris les boutons Reculer et Avancer, Android Auto, l'égaliseur et les réglages du minuteur. Pendant le chargement d'un livre, TalkBack annonce « Chargement du livre » au lieu de boutons sans nom ; le bouton des détails de connexion a un nom.",
+      "Réglages, Lecture, Optimisation de la batterie : indique si Android peut couper la lecture écran éteint, et la désactive en une étape.",
+      "La vérification de l'adresse du serveur respecte vos réglages de connexion (en-têtes personnalisés, certificat client, erreurs SSL ignorées) : un serveur derrière un proxy n'est plus pris pour injoignable.",
+      "Lisio est désormais optimisé (application plus légère et plus rapide), et chaque version n'est publiée qu'après tous les tests sur émulateur, dont un test d'utilisation aléatoire. La mise à jour intégrée vérifie le fichier téléchargé avant de l'installer.",
+      "Corrections reprises de Lissen : fins de chapitre préservées après un déplacement dans un MP3 à débit variable, plantage d'un widget lancé après une mise à jour.",
+      "Statistiques d'écoute : « aujourd'hui » suit le jour du serveur, même autour de minuit ou si le serveur est dans un autre fuseau horaire."
+    ]
+  },
+  {
     "id": "2026-12-15-3",
     "title": "15 décembre 2026, Android Auto et Obtainium",
     "items": [

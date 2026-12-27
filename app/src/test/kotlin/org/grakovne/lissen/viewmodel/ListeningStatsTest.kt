@@ -74,4 +74,25 @@ class ListeningStatsTest {
     assertEquals(0, stats.streakDays)
     assertEquals(emptyList<ListenedBook>(), stats.topBooks)
   }
+
+  @Test
+  fun `a server already past midnight counts its own today`() {
+    val response = ListeningStatsResponse(today = 300.0, days = mapOf("2026-12-15" to 900.0, "2026-12-16" to 300.0))
+
+    assertEquals(LocalDate.of(2026, 12, 16), serverToday(response, today))
+  }
+
+  @Test
+  fun `a server not yet past midnight counts the day before`() {
+    val response = ListeningStatsResponse(today = 900.0, days = mapOf("2026-12-14" to 900.0))
+
+    assertEquals(LocalDate.of(2026, 12, 14), serverToday(response, today))
+  }
+
+  @Test
+  fun `on the same day, or with nothing listened today, the phone's date is kept`() {
+    assertEquals(today, serverToday(ListeningStatsResponse(today = 600.0, days = mapOf("2026-12-15" to 600.0)), today))
+    assertEquals(today, serverToday(ListeningStatsResponse(today = 0.0, days = mapOf("2026-12-14" to 0.0)), today))
+    assertEquals(today, serverToday(ListeningStatsResponse(), today))
+  }
 }
