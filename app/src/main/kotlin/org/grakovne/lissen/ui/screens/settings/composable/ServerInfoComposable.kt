@@ -84,7 +84,8 @@ fun ServerInfoComposable(
     ) {
       Icon(
         imageVector = Icons.Outlined.Info,
-        contentDescription = null,
+        // read by TalkBack: the button was a bare "Button"
+        contentDescription = stringResource(R.string.a11y_connection_info),
       )
     }
   }

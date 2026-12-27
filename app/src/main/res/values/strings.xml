@@ -536,4 +536,6 @@
     <string name="listening_stats_minutes">%1$d min</string>
     <string name="listening_stats_hours_minutes">%1$d h %2$d min</string>
     <plurals name="listening_stats_streak"><item quantity="one">%d day of listening in a row</item><item quantity="other">%d days of listening in a row</item></plurals>
+    <string name="a11y_player_loading">Loading the book</string>
+    <string name="a11y_connection_info">Connection details</string>
 </resources>

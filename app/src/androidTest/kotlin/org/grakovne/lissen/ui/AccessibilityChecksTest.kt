@@ -2,26 +2,43 @@ package org.grakovne.lissen.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.grakovne.lissen.channel.audiobookshelf.Host
+import org.grakovne.lissen.channel.audiobookshelf.HostType
+import org.grakovne.lissen.common.update.WhatsNewEntry
 import org.grakovne.lissen.domain.Book
+import org.grakovne.lissen.domain.DetailedItem
 import org.grakovne.lissen.domain.Library
 import org.grakovne.lissen.domain.LibraryEntry
+import org.grakovne.lissen.domain.LibraryType
+import org.grakovne.lissen.domain.SeekTime
 import org.grakovne.lissen.domain.TimerOption
 import org.grakovne.lissen.ui.navigation.AppNavigationService
 import org.grakovne.lissen.ui.screens.library.composables.BookComposable
 import org.grakovne.lissen.ui.screens.library.composables.SeriesComposable
+import org.grakovne.lissen.ui.screens.player.composable.PlaybackSpeedComposable
+import org.grakovne.lissen.ui.screens.player.composable.TimerComposable
+import org.grakovne.lissen.ui.screens.player.composable.TrackControlComposable
+import org.grakovne.lissen.ui.screens.player.composable.placeholder.TrackControlPlaceholderComposable
 import org.grakovne.lissen.ui.screens.settings.advanced.SleepTimerSettingsScreenContent
+import org.grakovne.lissen.ui.screens.settings.composable.ServerInfoComposable
+import org.grakovne.lissen.ui.screens.settings.composable.WhatsNewDialog
+import org.grakovne.lissen.viewmodel.PlayerViewModel
 import org.grakovne.lissen.viewmodel.SettingsViewModel
 import org.junit.Before
 import org.junit.Rule
@@ -105,5 +122,101 @@ class AccessibilityChecksTest {
     }
 
     composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  private fun settingsViewModel() =
+    mockk<SettingsViewModel>(relaxed = true).also {
+      every { it.seekTime } returns MutableStateFlow(SeekTime.Default)
+      every { it.localUrls } returns MutableStateFlow(emptyList())
+      every { it.host } returns MutableStateFlow(Host("https://abs.example", HostType.EXTERNAL))
+      every { it.username } returns MutableStateFlow("thomas")
+      every { it.serverVersion } returns MutableStateFlow("2.37.2")
+    }
+
+  /** Every window on screen (a dialog or a bottom sheet has its own), each checked. */
+  private fun checkAllWindows() {
+    val roots = composeRule.onAllNodes(isRoot()).fetchSemanticsNodes().size
+    repeat(roots) { composeRule.onAllNodes(isRoot())[it].tryPerformAccessibilityChecks() }
+  }
+
+  @Test
+  fun playerControls() {
+    val player = mockk<PlayerViewModel>(relaxed = true)
+    every { player.isPlaying } returns MutableStateFlow(false)
+    every { player.book } returns MutableStateFlow<DetailedItem?>(null)
+    every { player.currentChapterIndex } returns MutableStateFlow(0)
+    every { player.currentChapterPosition } returns MutableStateFlow(120.0)
+    every { player.currentChapterDuration } returns MutableStateFlow(1_800.0)
+
+    composeRule.setContent {
+      TrackControlComposable(viewModel = player, settingsViewModel = settingsViewModel())
+    }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  /** Text at twice the size (largest Android setting): buttons must still not overlap. */
+  @Test
+  fun playerControlsAtTheLargestFontSize() {
+    val player = mockk<PlayerViewModel>(relaxed = true)
+    every { player.isPlaying } returns MutableStateFlow(true)
+    every { player.book } returns MutableStateFlow<DetailedItem?>(null)
+    every { player.currentChapterIndex } returns MutableStateFlow(0)
+    every { player.currentChapterPosition } returns MutableStateFlow(3_599.0)
+    every { player.currentChapterDuration } returns MutableStateFlow(7_200.0)
+
+    composeRule.setContent {
+      val density = LocalDensity.current
+      CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+        TrackControlComposable(viewModel = player, settingsViewModel = settingsViewModel())
+      }
+    }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun playerControlsWhileTheBookLoads() {
+    composeRule.setContent { TrackControlPlaceholderComposable(settingsViewModel = settingsViewModel()) }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun connectionDetailsInTheSettings() {
+    composeRule.setContent { ServerInfoComposable(navController = navController, viewModel = settingsViewModel()) }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun playbackSpeedSheet() {
+    composeRule.setContent { PlaybackSpeedComposable(currentSpeed = 1.25f, onSpeedChange = {}, onDismissRequest = {}) }
+    composeRule.waitForIdle()
+
+    checkAllWindows()
+  }
+
+  @Test
+  fun sleepTimerSheet() {
+    composeRule.setContent {
+      TimerComposable(currentOption = null, libraryType = LibraryType.LIBRARY, onOptionSelected = {}, onDismissRequest = {})
+    }
+    composeRule.waitForIdle()
+
+    checkAllWindows()
+  }
+
+  @Test
+  fun whatsNewWindow() {
+    composeRule.setContent {
+      WhatsNewDialog(
+        entries = listOf(WhatsNewEntry("1", "15 décembre 2026", listOf("Chaque livre garde sa vitesse.", "Statistiques d'écoute."))),
+        onDismiss = {},
+      )
+    }
+    composeRule.waitForIdle()
+
+    checkAllWindows()
   }
 }

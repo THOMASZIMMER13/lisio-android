@@ -24,8 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.grakovne.lissen.R
 import org.grakovne.lissen.ui.extensions.formatTime
 import org.grakovne.lissen.ui.screens.player.composable.common.provideForwardIcon
 import org.grakovne.lissen.ui.screens.player.composable.common.provideReplayIcon
@@ -37,12 +41,16 @@ fun TrackControlPlaceholderComposable(
   modifier: Modifier = Modifier,
 ) {
   val seekTime by settingsViewModel.seekTime.collectAsStateWithLifecycle()
+  val loadingLabel = stringResource(R.string.a11y_player_loading)
 
   Column(
     modifier =
       modifier
         .fillMaxWidth()
-        .padding(horizontal = 12.dp),
+        .padding(horizontal = 12.dp)
+        // stand-in controls with no action while the book loads: TalkBack reads one line
+        // ("Loading the book") instead of five unlabelled buttons and a slider
+        .clearAndSetSemantics { contentDescription = loadingLabel },
   ) {
     Column(
       modifier = Modifier.fillMaxWidth(),
