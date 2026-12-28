@@ -157,6 +157,12 @@ def main():
             fail(f"{name} is not installed")
         print(f"{name} installed:", installed(package))
 
+        # Android's "App installed" window may stay over Lisio: closed as a user does
+        done = wait_for(20, quiet=True, text="(?i)done", pkg=".*packageinstaller.*")
+        if done is not None:
+            tap(done)
+            time.sleep(2)
+
         # back in Lisio: offered as Open
         open_settings()
         if scroll_to(desc=f"Open, {name}") is None:
