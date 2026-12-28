@@ -115,7 +115,8 @@ jobs:
           ram-size: 4096M
           heap-size: 512M
           disk-size: 6144M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # a public DNS: Android 9 uses the runner's, which gives 127.0.0.2 for api.github.com
+          emulator-options: -dns-server 8.8.8.8,1.1.1.1 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             chmod +x ./gradlew
