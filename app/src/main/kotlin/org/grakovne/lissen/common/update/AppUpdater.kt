@@ -2,7 +2,6 @@ package org.grakovne.lissen.common.update
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.annotation.Keep
 import androidx.core.content.FileProvider
 import com.squareup.moshi.Json
@@ -201,27 +200,9 @@ class AppUpdater
 
     /** Same app, same signing key, a higher version: what Android installs over this one. */
     private fun isInstallableUpdate(apk: File): Boolean {
-      val packageManager = context.packageManager
-      val archive =
-        packageManager.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
-          ?: return false.also { Timber.w("Update rejected: not an APK") }
-      if (archive.packageName != context.packageName) {
-        Timber.w("Update rejected: another app (${archive.packageName})")
-        return false
-      }
-
-      val installed = packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-      if (archive.longVersionCode <= installed.longVersionCode) {
-        Timber.w("Update rejected: version ${archive.longVersionCode} is not newer than ${installed.longVersionCode}")
-        return false
-      }
-
-      // some Android versions read no certificate from an archive: the installer still checks
-      val archiveSigners = archive.signingInfo?.apkContentsSigners?.toSet() ?: return true
-      val installedSigners = installed.signingInfo?.apkContentsSigners?.toSet() ?: return true
-      return (archiveSigners == installedSigners).also { same ->
-        if (same.not()) Timber.w("Update rejected: signed with another key")
-      }
+      val refusal = updateRefusal(apkIdentityOf(context, apk), installedIdentityOf(context))
+      if (refusal != null) Timber.w("Update rejected: $refusal")
+      return refusal == null
     }
 
     /**

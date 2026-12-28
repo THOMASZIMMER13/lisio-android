@@ -3,8 +3,6 @@ package org.grakovne.lissen.common.apps
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.net.toUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,6 +24,7 @@ import okhttp3.Response
 import org.grakovne.lissen.R
 import org.grakovne.lissen.common.announcement.AnnouncementBus
 import org.grakovne.lissen.common.update.AppUpdater
+import org.grakovne.lissen.common.update.apkIdentityOf
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -175,7 +174,7 @@ class OtherAppsInstaller
                 announcements.announce(R.string.other_app_announce_downloading, app.label, quarter * 25)
               }
             }
-            refusalOf(app, size, apk.length(), identityOf(apk))?.let { throw Refused(it) }
+            refusalOf(app, size, apk.length(), apkIdentityOf(context, apk))?.let { throw Refused(it) }
             set(app, OtherAppState.Installing)
             withContext(Dispatchers.Main) {
               try {
@@ -296,35 +295,6 @@ class OtherAppsInstaller
         }
       }
     }
-
-    /** What the file says of itself; null when Android can't read it as an app. */
-    private fun identityOf(apk: File): ApkIdentity? {
-      val modern = archiveInfo(apk, PackageManager.GET_SIGNING_CERTIFICATES) ?: return null
-      val identity = identityOf(modern)
-      if (identity.signers.isNotEmpty()) return identity
-      // Android 9 leaves the certificates of a file out of the modern answer
-      @Suppress("DEPRECATION")
-      val old = archiveInfo(apk, PackageManager.GET_SIGNATURES)?.signatures.orEmpty()
-      return identity.copy(signers = old.map { sha256Hex(it.toByteArray()) }.toSet())
-    }
-
-    @Suppress("DEPRECATION")
-    private fun archiveInfo(
-      apk: File,
-      flags: Int,
-    ): PackageInfo? = runCatching { context.packageManager.getPackageArchiveInfo(apk.path, flags) }.getOrNull()
-
-    private fun identityOf(info: PackageInfo) =
-      ApkIdentity(
-        packageName = info.packageName,
-        versionCode = info.longVersionCode,
-        signers =
-          info.signingInfo
-            ?.apkContentsSigners
-            .orEmpty()
-            .map { sha256Hex(it.toByteArray()) }
-            .toSet(),
-      )
 
     private fun folder() = File(context.cacheDir, "other_apps")
 
