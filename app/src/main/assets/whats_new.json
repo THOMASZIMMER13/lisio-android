@@ -1,9 +1,18 @@
 [
   {
+    "id": "2026-12-28-3",
+    "title": "28 décembre 2026, vérification des applications",
+    "items": [
+      "Android 9 : la signature des applications téléchargées est lue correctement, même quand leur auteur a changé de clé. JellyAccess peut donc s'y installer depuis Lisio.",
+      "Mise à jour de Lisio : un fichier dont la signature est illisible est maintenant refusé.",
+      "Correction : inutile de désinstaller une ancienne version de JellyAccess, la nouvelle s'installe par-dessus en gardant ses réglages."
+    ]
+  },
+  {
     "id": "2026-12-28-2",
     "title": "28 décembre 2026, signature de JellyAccess",
     "items": [
-      "Mes autres applications : JellyAccess a désormais sa propre clé de signature, que Lisio vérifie avant de l'installer. Si une ancienne version de JellyAccess est déjà installée, désinstallez-la d'abord."
+      "Mes autres applications : JellyAccess a désormais sa propre clé de signature, que Lisio vérifie avant de l'installer."
     ]
   },
   {
