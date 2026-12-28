@@ -48,7 +48,7 @@ def texts(root):
     return [t for n in root.iter("node") for t in (n.get("text"), n.get("content-desc")) if t]
 
 
-def find(root, text=None, desc=None, rid=None):
+def find(root, text=None, desc=None, rid=None, pkg=None):
     """The first node matching every pattern given (full match)."""
     for node in root.iter("node"):
         if text is not None and not re.fullmatch(text, node.get("text") or ""):
@@ -56,6 +56,8 @@ def find(root, text=None, desc=None, rid=None):
         if desc is not None and not re.fullmatch(desc, node.get("content-desc") or ""):
             continue
         if rid is not None and not re.fullmatch(rid, node.get("resource-id") or ""):
+            continue
+        if pkg is not None and not re.fullmatch(pkg, node.get("package") or ""):
             continue
         return node
     return None
@@ -141,8 +143,8 @@ def main():
             time.sleep(1)
 
         # Android's own question, in the language of the emulator, once the file is downloaded and checked
-        # (Lisio's own buttons are read "Install, <app>": an empty description is Android's)
-        question = wait_for(300, text="(?i)install|update", desc="")
+        # (only in Android's installer: Lisio's settings have an "Update" heading of their own)
+        question = wait_for(300, text="(?i)install|update", pkg=".*packageinstaller.*")
         if question is None:
             fail(f"Android did not ask about {name}: {texts(screen())}")
         print("Android asks:", texts(screen()))
