@@ -3,7 +3,7 @@
 Settings > About > My other apps, as a user does it: Install, the question with the size,
 Install again, Android's own question, then the app is installed and offered as Open.
 
-Adapted from tools/ci/apps-test.py of IndexNotes. Usage: other-apps-test.py <Lisio APK>
+Adapted from tools/ci/apps-test.py of IndexNotes. Usage: other-apps-test.py <Lisio APK> [names of the apps; all of them by default]
 """
 
 import re
@@ -110,18 +110,23 @@ def open_settings():
         fail("The settings do not open")
 
 
-def main():
+def prepare(apk):
+    """Lisio alone, without its data, allowed to install apps."""
     # an app of the emulator that stops answering puts a window over everything
     adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
     time.sleep(20)
     adb("uninstall", LISIO)
-    print(adb("install", "-r", sys.argv[1]))
+    print(adb("install", "-r", apk))
     print("Lisio installed:", installed(LISIO))
     adb("shell", "appops", "set", LISIO, "REQUEST_INSTALL_PACKAGES", "allow")
     # the question of Android about notifications would cover the screen
     adb("shell", "pm", "grant", LISIO, "android.permission.POST_NOTIFICATIONS")
 
-    for name, package in APPS.items():
+
+def main():
+    prepare(sys.argv[1])
+    chosen = {name: APPS[name] for name in sys.argv[2:]} or APPS
+    for name, package in chosen.items():
         adb("uninstall", package)
         open_settings()
         button = scroll_to(desc=f"Install, {name}")
@@ -172,4 +177,5 @@ def main():
     print("All the other apps were installed from Lisio")
 
 
-main()
+if __name__ == "__main__":
+    main()

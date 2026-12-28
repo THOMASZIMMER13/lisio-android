@@ -1,0 +1,133 @@
+name: Fork APK signatures
+
+# How Lisio checks the APKs it downloads, on Android 9 (which answers differently) and 14:
+#  1. the reader of signatures, on an app whose key changed;
+#  2. a real update of Lisio to the published version: accepted with the same key, refused by
+#     Lisio itself with another;
+#  3. JellyAccess, whose key changed, really installed from Lisio.
+# Publishes nothing. On demand, and on the branches that work on it.
+
+on:
+  push:
+    branches: [ "fix/signature-apk*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository != 'GrakovNe/lissen-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '25'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # The version is computed as always, from the run number: 1 here, so that the published
+      # version is newer. First with the fixed key (as fork_apk.yml does), then with the
+      # runner's throwaway key.
+      - name: Build two low-numbered Lisio
+        env:
+          PREVIEW_KEYSTORE_BASE64: ${{ secrets.PREVIEW_KEYSTORE_BASE64 }}
+          PREVIEW_STORE_PASSWORD: ${{ secrets.PREVIEW_STORE_PASSWORD }}
+          PREVIEW_KEY_ALIAS: ${{ secrets.PREVIEW_KEY_ALIAS }}
+          PREVIEW_KEY_PASSWORD: ${{ secrets.PREVIEW_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          mkdir -p out
+          trap 'rm -f "$RUNNER_TEMP/preview.jks"' EXIT
+          echo "$PREVIEW_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/preview.jks"
+          GITHUB_RUN_NUMBER=1 ./gradlew :app:assemblePreview "-Proom.schemaLocation=$GITHUB_WORKSPACE/app/schemas" \
+            "-PPREVIEW_STORE_FILE=$RUNNER_TEMP/preview.jks" \
+            "-PPREVIEW_STORE_PASSWORD=$PREVIEW_STORE_PASSWORD" \
+            "-PPREVIEW_KEY_ALIAS=$PREVIEW_KEY_ALIAS" \
+            "-PPREVIEW_KEY_PASSWORD=$PREVIEW_KEY_PASSWORD"
+          cp app/build/outputs/apk/preview/*.apk out/same-key.apk
+          GITHUB_RUN_NUMBER=1 ./gradlew :app:assemblePreview "-Proom.schemaLocation=$GITHUB_WORKSPACE/app/schemas"
+          cp app/build/outputs/apk/preview/*.apk out/other-key.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          for apk in out/*.apk; do echo "$apk"; "$signer" verify --print-certs "$apk" | grep 'certificate SHA-256'; done
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: signature-test-apks
+          path: out/
+          retention-days: 3
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 28, 34 ]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: signature-test-apks
+          path: out
+
+      - name: Published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          echo "PUBLISHED=${tag#v}" >> "$GITHUB_ENV"
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Check signatures on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            chmod +x ./gradlew
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.grakovne.lissen.common.update.ApkReaderTest -Proom.schemaLocation=$GITHUB_WORKSPACE/app/schemas
+            python3 -u tools/ci/self-update-test.py out/other-key.apk "$PUBLISHED" refuse
+            python3 -u tools/ci/self-update-test.py out/same-key.apk "$PUBLISHED" accept
+            python3 -u tools/ci/other-apps-test.py out/same-key.apk JellyAccess
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: signature-tests-api-${{ matrix.api }}
+          path: app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
