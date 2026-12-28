@@ -40,7 +40,7 @@ enum class OtherApp(
     label = "JellyAccess",
     packageName = "com.tzimmer.jellyaccess",
     signer = "0c66f241989af1c936214db698ec874d883020ad430ab1c1b206e67346166453",
-    minSdk = 24,
+    minSdk = 28,
     page = "https://github.com/THOMASZIMMER13/jellyaccess",
     description = R.string.other_app_jellyaccess_description,
   ),
