@@ -147,7 +147,10 @@ class OtherAppsTest {
       assertEquals("7", androidVersionOf(24))
       assertEquals("9", androidVersionOf(28))
       assertEquals("11", androidVersionOf(30))
+      assertEquals("12L", androidVersionOf(32))
+      assertEquals("13", androidVersionOf(33))
       assertEquals("14", androidVersionOf(34))
+      assertEquals("16", androidVersionOf(36))
     }
 
     @Test

@@ -121,11 +121,25 @@ internal fun presenceOf(
 internal fun androidVersionOf(sdk: Int): String =
   when (sdk) {
     24 -> "7"
+
     25 -> "7.1"
+
     26 -> "8"
+
     27 -> "8.1"
+
     28 -> "9"
-    else -> (sdk - 19).toString()
+
+    29 -> "10"
+
+    30 -> "11"
+
+    31 -> "12"
+
+    32 -> "12L"
+
+    // 33 is Android 13, 34 is 14, and so on
+    else -> (sdk - 20).toString()
   }
 
 /**
