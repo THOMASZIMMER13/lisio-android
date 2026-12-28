@@ -1,0 +1,71 @@
+name: Fork other apps
+
+# A real installation on an emulator of the author's other apps (IndexNotes, XFiles, JellyAccess)
+# from Settings > About > My other apps, as a user does it: the size asked, the download, the
+# checks, Android's question, then "Open". It downloads them from GitHub (about 130 MB), so it
+# runs on demand (Actions > Fork other apps > Run workflow) and each week, not at every push.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  other-apps:
+    if: github.repository != 'GrakovNe/lissen-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set Up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '25'
+
+      - name: Set Up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Change wrapper permissions
+        run: chmod +x ./gradlew
+
+      # the APK people install, built like the published one
+      - name: Build preview APK
+        run: ./gradlew :app:assemblePreview -Proom.schemaLocation=$GITHUB_WORKSPACE/app/schemas
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          df -h /
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the other apps from Lisio
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          # room for the three apps and their downloads
+          disk-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: python3 tools/ci/other-apps-test.py "$(ls app/build/outputs/apk/preview/*.apk | head -n 1)"

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > About and My other apps: Lisio's own texts, apart from Lissen's strings.xml -->
+<resources>
+    <string name="about_title">About</string>
+    <string name="about_credit">Lisio is an accessible version of Lissen, created by Max Grakov (GrakovNe).</string>
+    <string name="about_licence">MIT License. © 2024-2026 Max Grakov, © 2026 Thomas Zimmer.</string>
+
+    <string name="other_apps_title">My other apps</string>
+    <string name="other_apps_intro">Also made for TalkBack, by the same author. Nothing is downloaded until you tap Install.</string>
+    <string name="other_app_indexnotes_description">Notes in folders, synced with Google Drive or WebDAV.</string>
+    <string name="other_app_xfiles_description">File manager with tabs, archives and online storage.</string>
+    <string name="other_app_jellyaccess_description">Films, series and live TV from a Jellyfin server.</string>
+
+    <string name="other_app_install">Install</string>
+    <string name="other_app_open">Open</string>
+    <string name="other_app_cancel">Cancel</string>
+    <string name="other_app_page">GitHub page</string>
+    <string name="other_app_dialog_cancel">Cancel</string>
+    <!-- a button read with the app it acts on: "Install, XFiles" -->
+    <string name="other_app_button">%1$s, %2$s</string>
+
+    <string name="other_app_question_title">Install %1$s?</string>
+    <string name="other_app_question_text">%1$s will be downloaded from GitHub (%2$s), checked, then handed to Android, which asks you to confirm.</string>
+
+    <string name="other_app_status_installed">Installed.</string>
+    <string name="other_app_status_unsupported">Needs Android %1$s or later: it can\'t be installed on this phone.</string>
+    <string name="other_app_status_looking">Looking for the latest version…</string>
+    <string name="other_app_status_downloading">Downloading: %1$d%%</string>
+    <string name="other_app_status_installing">Handed to Android, which asks you to confirm.</string>
+
+    <string name="other_app_problem_network">Not downloaded: no connection, or GitHub did not answer.</string>
+    <string name="other_app_problem_nothing_published">No version is published on GitHub.</string>
+    <string name="other_app_problem_no_space">Not enough free space on the phone.</string>
+    <string name="other_app_problem_wrong_size">Not installed: the file received does not have the size announced.</string>
+    <string name="other_app_problem_not_an_apk">Not installed: the file received is not an Android app.</string>
+    <string name="other_app_problem_other_app">Not installed: the file received is another app.</string>
+    <string name="other_app_problem_other_signer">Not installed: the file received is not signed by its author.</string>
+    <string name="other_app_problem_not_installed">Not installed by Android.</string>
+
+    <string name="other_app_announce_installed">%1$s is installed.</string>
+    <string name="other_app_announce_downloading">%1$s: %2$d%% downloaded.</string>
+    <string name="other_app_announce_cancelled">Download cancelled.</string>
+    <string name="other_app_announce_problem">%1$s: %2$s</string>
+    <string name="other_app_permission_needed">Allow Lisio to install apps, then come back: the download starts by itself.</string>
+    <string name="other_app_no_browser">No browser to open the page.</string>
+</resources>

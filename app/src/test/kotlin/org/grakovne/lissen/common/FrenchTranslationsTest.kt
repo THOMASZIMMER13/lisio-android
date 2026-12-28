@@ -12,8 +12,15 @@ import javax.xml.parsers.DocumentBuilderFactory
  * English file has and the French one lacks, so a new text cannot ship untranslated.
  */
 class FrenchTranslationsTest {
-  private fun keys(path: String): Set<String> {
-    val file = File(path).takeIf { it.exists() } ?: File("app/$path")
+  /** Every key of the strings*.xml files of [folder] (Lissen's strings.xml and Lisio's own ones). */
+  private fun keys(folder: String): Set<String> {
+    val directory = File(folder).takeIf { it.exists() } ?: File("app/$folder")
+    val files = directory.listFiles { file -> file.name.startsWith("strings") && file.extension == "xml" }.orEmpty()
+    assertTrue(files.isNotEmpty(), "No strings file in $directory")
+    return files.flatMap { keysOf(it) }.toSet()
+  }
+
+  private fun keysOf(file: File): Set<String> {
     val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
     return listOf("string", "plurals", "string-array")
       .flatMap { tag ->
@@ -26,8 +33,8 @@ class FrenchTranslationsTest {
 
   @Test
   fun everyEnglishTextHasAFrenchTranslation() {
-    val english = keys("src/main/res/values/strings.xml")
-    val french = keys("src/main/res/values-fr/strings.xml")
+    val english = keys("src/main/res/values")
+    val french = keys("src/main/res/values-fr")
 
     val missing = english - french
 
@@ -36,8 +43,8 @@ class FrenchTranslationsTest {
 
   @Test
   fun theFrenchFileHasNoLeftoverKeys() {
-    val english = keys("src/main/res/values/strings.xml")
-    val french = keys("src/main/res/values-fr/strings.xml")
+    val english = keys("src/main/res/values")
+    val french = keys("src/main/res/values-fr")
 
     val leftovers = french - english
 

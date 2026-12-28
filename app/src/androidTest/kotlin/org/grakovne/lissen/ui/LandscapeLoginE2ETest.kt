@@ -82,6 +82,7 @@ class LandscapeLoginE2ETest {
       timeoutMillis = TIMEOUT_MS,
     )
 
-    composeRule.onNodeWithTag("settingsFooter").assertIsDisplayed()
+    // part of "About", at the end of the settings
+    composeRule.onNodeWithTag("settingsFooter").performScrollTo().assertIsDisplayed()
   }
 }

@@ -5,16 +5,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.grakovne.lissen.BuildConfig
+import org.grakovne.lissen.R
 
 @Composable
 fun LicenseFooterComposable() {
@@ -43,18 +46,23 @@ fun LicenseFooterComposable() {
           textAlign = TextAlign.Center,
         ),
     )
+    // the credit to the original project and the licence both apps are under
     Text(
       modifier =
         Modifier
           .fillMaxWidth()
-          .padding(top = 8.dp)
-          .align(Alignment.CenterHorizontally),
-      text = "© 2024-2026 Max Grakov (Lissen), © 2026 Thomas Zimmer (Lisio). MIT License",
-      style =
-        TextStyle(
-          fontFamily = FontFamily.Monospace,
-          textAlign = TextAlign.Center,
-        ),
+          .padding(top = 8.dp),
+      text = stringResource(R.string.about_credit),
+      style = typography.bodyMedium.copy(textAlign = TextAlign.Center),
+    )
+    Text(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .padding(top = 4.dp),
+      text = stringResource(R.string.about_licence),
+      style = typography.bodyMedium.copy(textAlign = TextAlign.Center),
+      color = colorScheme.onSurfaceVariant,
     )
   }
 }

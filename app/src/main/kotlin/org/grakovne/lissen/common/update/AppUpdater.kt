@@ -104,7 +104,8 @@ class AppUpdater
   constructor(
     @param:ApplicationContext private val context: Context,
   ) {
-    private val client =
+    // shared with the installation of the author's other apps (Settings > About)
+    internal val client =
       OkHttpClient
         .Builder()
         .connectTimeout(15, TimeUnit.SECONDS)

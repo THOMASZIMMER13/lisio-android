@@ -33,10 +33,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.grakovne.lissen.R
 import org.grakovne.lissen.ui.navigation.AppNavigationService
+import org.grakovne.lissen.ui.screens.settings.about.AboutSectionComposable
 import org.grakovne.lissen.ui.screens.settings.advanced.AdvancedSettingsNavigationItemComposable
-import org.grakovne.lissen.ui.screens.settings.composable.AppUpdateComposable
-import org.grakovne.lissen.ui.screens.settings.composable.GitHubLinkComposable
-import org.grakovne.lissen.ui.screens.settings.composable.LicenseFooterComposable
 import org.grakovne.lissen.ui.screens.settings.composable.ListeningStatsComposable
 import org.grakovne.lissen.ui.screens.settings.composable.SettingsTopAppBar
 import org.grakovne.lissen.viewmodel.SettingsViewModel
@@ -116,12 +114,9 @@ fun SettingsScreen(
           // time listened: today, this week, in all, the books listened most
           ListeningStatsComposable()
 
-          AppUpdateComposable()
-
-          GitHubLinkComposable()
+          // version, update, code, licence, then the author's other apps
+          AboutSectionComposable()
         }
-
-        LicenseFooterComposable()
       }
     },
   )

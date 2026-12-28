@@ -22,6 +22,13 @@
 
     <!-- no location permission: a local address is used when it answers, the Wi-Fi name is not read -->
 
+    <!-- Settings > About > My other apps: whether each one is installed (Install or Open) -->
+    <queries>
+        <package android:name="fr.tzimmer.indexnotes" />
+        <package android:name="io.github.thomaszimmer13.xfiles" />
+        <package android:name="com.tzimmer.jellyaccess" />
+    </queries>
+
     <application
         android:name=".LissenApplication"
         android:allowBackup="true"

@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-28-1",
+    "title": "28 décembre 2026, À propos",
+    "items": [
+      "Nouvelle partie « À propos » à la fin des Réglages : version installée et mise à jour, code source, licence MIT et crédit à Lissen de Max Grakov (GrakovNe).",
+      "« Mes autres applications » : IndexNotes, XFiles et JellyAccess, à installer ou ouvrir depuis Lisio. La taille est annoncée avant le téléchargement, la progression tous les 25 %, et le fichier est vérifié (taille, application, signature) avant qu'Android vous demande de confirmer. Rien n'est demandé au réseau avant que vous touchiez Installer."
+    ]
+  },
+  {
     "id": "2026-12-27-1",
     "title": "27 décembre 2026, fiabilité",
     "items": [
