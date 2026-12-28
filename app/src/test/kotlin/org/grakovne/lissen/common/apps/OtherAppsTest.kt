@@ -21,6 +21,12 @@ class OtherAppsTest {
       assertEquals(listOf(28, 30, 24), OtherApp.entries.map { it.minSdk })
       assertEquals("f27d4274941cfc8463a84af85312bbeb3d7733eea5c716e4c76adc24060af4b3", OtherApp.INDEXNOTES.signer)
       assertEquals("e2c44162a4d2cd48f13b9a9579dc2eb5168c980952c6cf2de3f41099db55a028", OtherApp.XFILES.signer)
+      assertEquals("0c66f241989af1c936214db698ec874d883020ad430ab1c1b206e67346166453", OtherApp.JELLYACCESS.signer)
+    }
+
+    @Test
+    fun `no app is trusted on the public sample key of React Native`() {
+      assertTrue(OtherApp.entries.none { it.signer.startsWith("fac61745dc09") })
     }
 
     @Test

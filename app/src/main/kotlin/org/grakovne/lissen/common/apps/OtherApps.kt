@@ -36,13 +36,10 @@ enum class OtherApp(
     description = R.string.other_app_xfiles_description,
   ),
 
-  // Still signed with the sample key of React Native, which anyone has (December 2026): for this
-  // one the check only proves it is the expected app; where it comes from rests on the address of
-  // its repository, over https. To replace by its own key's digest once it is published with it.
   JELLYACCESS(
     label = "JellyAccess",
     packageName = "com.tzimmer.jellyaccess",
-    signer = "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+    signer = "0c66f241989af1c936214db698ec874d883020ad430ab1c1b206e67346166453",
     minSdk = 24,
     page = "https://github.com/THOMASZIMMER13/jellyaccess",
     description = R.string.other_app_jellyaccess_description,

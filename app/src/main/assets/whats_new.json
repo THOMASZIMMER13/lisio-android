@@ -1,5 +1,12 @@
 [
   {
+    "id": "2026-12-28-2",
+    "title": "28 décembre 2026, signature de JellyAccess",
+    "items": [
+      "Mes autres applications : JellyAccess a désormais sa propre clé de signature, que Lisio vérifie avant de l'installer. Si une ancienne version de JellyAccess est déjà installée, désinstallez-la d'abord."
+    ]
+  },
+  {
     "id": "2026-12-28-1",
     "title": "28 décembre 2026, À propos",
     "items": [
