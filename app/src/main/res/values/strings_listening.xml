@@ -12,12 +12,14 @@
     <string name="timer_presets_minutes">Minutes</string>
     <string name="timer_presets_chapters">Chapters</string>
     <string name="timer_presets_episodes">Episodes</string>
+    <string name="a11y_timer_last_chapter">Timer, stops at the end of this chapter</string>
+    <string name="a11y_timer_last_episode">Timer, stops at the end of this episode</string>
     <plurals name="a11y_timer_chapters_left">
-        <item quantity="one">Timer, stops at the end of this chapter</item>
+        <item quantity="one">Timer, %1$d chapter left with this one</item>
         <item quantity="other">Timer, %1$d chapters left with this one</item>
     </plurals>
     <plurals name="a11y_timer_episodes_left">
-        <item quantity="one">Timer, stops at the end of this episode</item>
+        <item quantity="one">Timer, %1$d episode left with this one</item>
         <item quantity="other">Timer, %1$d episodes left with this one</item>
     </plurals>
 

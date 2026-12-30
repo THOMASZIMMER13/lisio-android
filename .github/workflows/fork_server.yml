@@ -3,8 +3,7 @@ name: Fork real server
 # Lisio against a real Audiobookshelf 3 server, with generated books:
 #  1. tokens (they expire after 40 s there), including a session opened on version 2 before the
 #     server was updated;
-#  2. playback: the position listened elsewhere, the timers, the next book, the skipped parts;
-#  3. the end-to-end tests, against this server instead of the public demo one.
+#  2. playback: the position listened elsewhere, the timers, the next book, the skipped parts.
 # Publishes nothing. On demand, and on the branches that work on it.
 
 on:
@@ -28,7 +27,7 @@ jobs:
   server:
     if: github.repository != 'GrakovNe/lissen-android'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
@@ -87,7 +86,5 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: server-tests-${{ github.sha }}
-          path: |
-            app/build/reports/androidTests/
-            app/build/outputs/androidTest-results/
+          path: app/build/outputs/server-tests/
           if-no-files-found: ignore

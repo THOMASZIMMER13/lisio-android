@@ -104,7 +104,7 @@ internal fun NightTimerSettingsContent(
   onChange: (NightTimerSettings) -> Unit,
 ) {
   val context = LocalContext.current
-  val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+  val locale = LocalConfiguration.current.locales[0]
 
   SettingsToggleItem(
     title = stringResource(R.string.night_timer_title),

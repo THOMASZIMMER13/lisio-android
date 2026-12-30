@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
-# The tests of fork_server.yml, on the emulator (which reaches the runner at 10.0.2.2).
+# The tests of fork_server.yml, on the emulator (which reaches the runner at 10.0.2.2). Each one
+# runs in its own process: a player left over from one test never disturbs the next.
+#
+# (Upstream's end-to-end tests are not run here: they expect the library as the first screen,
+# which Lisio replaced with its tabs.)
 set -uo pipefail
 
+results=app/build/outputs/server-tests
+mkdir -p "$results"
 adb shell settings put global hide_error_dialogs 1
-host="http://10.0.2.2:13378"
-schemas="-Proom.schemaLocation=$PWD/app/schemas"
-argument="-Pandroid.testInstrumentationRunnerArguments"
+./gradlew :app:installDebug :app:installDebugAndroidTest "-Proom.schemaLocation=$PWD/app/schemas" || exit 1
+adb shell pm grant org.grakovne.lissen.access.debug android.permission.POST_NOTIFICATIONS || true
 
-./gradlew :app:connectedDebugAndroidTest "$schemas" \
-  "$argument.class=org.grakovne.lissen.server.RealServerTest" \
-  "$argument.absHost=$host" \
-  "$argument.oldToken=${OLD_TOKEN:-}" \
-  "$argument.oldAccessToken=${OLD_ACCESS_TOKEN:-}" \
-  "$argument.oldRefreshToken=${OLD_REFRESH_TOKEN:-}"
-server=$?
-mkdir -p app/build/outputs/androidTest-results/real-server
-cp -r app/build/outputs/androidTest-results/connected app/build/outputs/androidTest-results/real-server/ 2> /dev/null || true
+class=org.grakovne.lissen.server.RealServerTest
+tests=$(grep -A1 '@Test' app/src/androidTest/kotlin/org/grakovne/lissen/server/RealServerTest.kt | sed -n 's/^ *fun \([A-Za-z0-9]*\)().*/\1/p')
+failed=0
+for test in $tests; do
+  adb logcat -c
+  adb shell am instrument -w -e class "$class#$test" -e absHost http://10.0.2.2:13378 \
+    -e oldToken "${OLD_TOKEN:-none}" -e oldAccessToken "${OLD_ACCESS_TOKEN:-none}" -e oldRefreshToken "${OLD_REFRESH_TOKEN:-none}" \
+    org.grakovne.lissen.access.debug.test/org.grakovne.lissen.HiltTestRunner > "$results/$test.txt" 2>&1
+  if grep -q '^OK (1 test)' "$results/$test.txt"; then
+    echo "PASSED $test ($(sed -n 's/^Time: //p' "$results/$test.txt") s)"
+  else
+    failed=$((failed + 1))
+    echo "FAILED $test"
+    grep -m 3 -E 'Error|Exception' "$results/$test.txt"
+  fi
+  adb logcat -d -v threadtime > "$results/$test-logcat.txt"
+done
 
-classes=$(find app/src/androidTest -name '*E2ETest.kt' -exec basename {} .kt \; | sort | sed 's/^/org.grakovne.lissen.ui./' | paste -sd, -)
-./gradlew :app:connectedDebugAndroidTest "$schemas" \
-  "$argument.class=$classes" \
-  "$argument.e2eHost=$host" \
-  "$argument.e2eUsername=lisio" \
-  "$argument.e2ePassword=lisio-test-server"
-e2e=$?
-
-echo "Real server tests: $server, end-to-end tests: $e2e"
-[ "$server" -eq 0 ] && [ "$e2e" -eq 0 ]
+echo "Real server tests: $(echo "$tests" | wc -w) run, $failed failed"
+[ "$failed" -eq 0 ]

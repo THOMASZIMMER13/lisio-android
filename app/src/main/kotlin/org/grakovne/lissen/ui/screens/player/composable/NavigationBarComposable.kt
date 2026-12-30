@@ -202,14 +202,13 @@ fun NavigationBarComposable(
             contentDescription =
               when (val option = timerOption) {
                 is ChaptersTimerOption -> {
-                  pluralStringResource(
-                    when (libraryType) {
-                      LibraryType.LIBRARY -> R.plurals.a11y_timer_chapters_left
-                      else -> R.plurals.a11y_timer_episodes_left
-                    },
-                    option.chapters,
-                    option.chapters,
-                  )
+                  val book = libraryType == LibraryType.LIBRARY
+                  when {
+                    option.chapters == 1 && book -> stringResource(R.string.a11y_timer_last_chapter)
+                    option.chapters == 1 -> stringResource(R.string.a11y_timer_last_episode)
+                    book -> pluralStringResource(R.plurals.a11y_timer_chapters_left, option.chapters, option.chapters)
+                    else -> pluralStringResource(R.plurals.a11y_timer_episodes_left, option.chapters, option.chapters)
+                  }
                 }
 
                 else -> {

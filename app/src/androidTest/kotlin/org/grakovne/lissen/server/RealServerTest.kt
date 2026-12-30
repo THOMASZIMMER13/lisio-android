@@ -17,6 +17,7 @@ import org.grakovne.lissen.domain.Book
 import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.persistence.preferences.LibraryPreferences
 import org.grakovne.lissen.persistence.preferences.ListeningPreferences
+import org.grakovne.lissen.persistence.preferences.PlaybackPreferences
 import org.grakovne.lissen.persistence.preferences.PreferencesReset
 import org.grakovne.lissen.persistence.preferences.SessionPreferences
 import org.grakovne.lissen.playback.CatchUpPlayer
@@ -65,6 +66,8 @@ class RealServerTest {
 
   @Inject lateinit var listeningPreferences: ListeningPreferences
 
+  @Inject lateinit var playbackPreferences: PlaybackPreferences
+
   @Inject lateinit var autoSkipPreferences: AutoSkipPreferences
 
   @Inject lateinit var mediaProvider: LissenMediaProvider
@@ -95,6 +98,7 @@ class RealServerTest {
         listeningPreferences.saveNextInSeriesPlayed(false)
         listeningPreferences.saveSilenceSkipped(false)
         listeningPreferences.saveNightTimer(NightTimerSettings())
+        playbackPreferences.saveDefaultTimerOption(null)
         onMain {
           autoSkipService.onCreate()
           skipSilence.onCreate()
@@ -288,9 +292,7 @@ class RealServerTest {
   @Test
   fun theStartAndTheEndOfTheChaptersAreSkipped() {
     signIn()
-    val aube = book("Aube")
-    autoSkipPreferences.save(aube.id, AutoSkipConfiguration(introSeconds = 5, outroSeconds = 5))
-    open("Aube", at = 10.0)
+    open("Aube", at = 10.0, autoSkip = AutoSkipConfiguration(introSeconds = 5, outroSeconds = 5))
     play()
 
     // out of the first chapter at 15 s, into the second at 25 s
@@ -306,9 +308,7 @@ class RealServerTest {
   @Test
   fun aTimerStopsWhereTheSkippedEndBeginsAndPlayMovesOn() {
     signIn()
-    val aube = book("Aube")
-    autoSkipPreferences.save(aube.id, AutoSkipConfiguration(introSeconds = 5, outroSeconds = 5))
-    open("Aube", at = 8.0)
+    open("Aube", at = 8.0, autoSkip = AutoSkipConfiguration(introSeconds = 5, outroSeconds = 5))
     play()
     awaitUntil("playback") { mediaRepository.isPlaying.value }
     onMain { mediaRepository.updateTimer(ChaptersTimerOption(1)) }
@@ -351,8 +351,10 @@ class RealServerTest {
   private fun open(
     title: String,
     at: Double,
+    autoSkip: AutoSkipConfiguration = AutoSkipConfiguration.disabled,
   ): Book {
     val book = book(title)
+    autoSkipPreferences.save(book.id, autoSkip)
     otherDevice.listenTo(book.id, at = at, duration = if (title == "Longue route") 600.0 else 80.0)
     onMain { mediaRepository.clearPlayingBook() }
     runBlocking { mediaRepository.preparePlayback(book.id) }
