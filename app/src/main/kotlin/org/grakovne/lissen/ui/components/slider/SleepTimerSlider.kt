@@ -6,14 +6,11 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import org.grakovne.lissen.R
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
+import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.LibraryType
-import org.grakovne.lissen.domain.LibraryType.LIBRARY
-import org.grakovne.lissen.domain.LibraryType.PODCAST
-import org.grakovne.lissen.domain.LibraryType.UNKNOWN
 import org.grakovne.lissen.domain.TimerOption
+import org.grakovne.lissen.ui.components.timerOptionText
 import kotlin.math.roundToInt
 
 @Composable
@@ -29,7 +26,7 @@ fun SleepTimerSlider(
   CommonSlider(
     internalValue = option.toInternalValue(),
     range = INTERNAL_MIN_VALUE..INTERNAL_MAX_VALUE,
-    formatHeader = { it.coerceIn(floatRange).toLabelText(libraryType, context) },
+    formatHeader = { it.coerceIn(floatRange).toTimerOption().timerOptionText(context, libraryType) },
     formatIndex = { it.toLabelIcon() },
     modifier = modifier,
     labeledIndexes = labeledIndexes,
@@ -41,54 +38,33 @@ private fun TimerOption?.toInternalValue(): Int =
   when (this) {
     null -> INTERNAL_DISABLED
     is DurationTimerOption -> duration.coerceIn(1, INTERNAL_MAX_VALUE)
-    CurrentEpisodeTimerOption -> INTERNAL_CHAPTER_END
+    is ChaptersTimerOption -> -chapters.coerceIn(1, MAX_CHAPTERS)
   }
 
 private fun Float.toTimerOption(): TimerOption? {
   val value = roundToInt().coerceIn(INTERNAL_MIN_VALUE, INTERNAL_MAX_VALUE)
 
-  return when (value) {
-    INTERNAL_DISABLED -> null
-    INTERNAL_CHAPTER_END -> CurrentEpisodeTimerOption
+  return when {
+    value == INTERNAL_DISABLED -> null
+    value < INTERNAL_DISABLED -> ChaptersTimerOption(-value)
     else -> DurationTimerOption(value)
   }
 }
 
-private fun Float.toLabelText(
-  libraryType: LibraryType,
-  context: Context,
-): String {
-  val value = roundToInt().coerceIn(INTERNAL_MIN_VALUE, INTERNAL_MAX_VALUE)
-
-  return when (value) {
-    INTERNAL_DISABLED -> {
-      context.getString(R.string.timer_option_disabled)
-    }
-
-    INTERNAL_CHAPTER_END -> {
-      when (libraryType) {
-        LIBRARY -> context.getString(R.string.timer_option_after_current_chapter)
-        PODCAST, UNKNOWN -> context.getString(R.string.timer_option_after_current_episode)
-      }
-    }
-
-    else -> {
-      context.resources.getQuantityString(R.plurals.timer_option_after_time, value, value)
-    }
-  }
-}
-
+// left of "off", the chapters: one (the end of this chapter), two...
 private fun Int.toLabelIcon(): Any =
-  when (this) {
-    INTERNAL_DISABLED -> Icons.Outlined.Close
-    INTERNAL_CHAPTER_END -> Icons.Outlined.MusicNote
+  when {
+    this == INTERNAL_DISABLED -> Icons.Outlined.Close
+    this == INTERNAL_CHAPTER_END -> Icons.Outlined.MusicNote
+    this < INTERNAL_CHAPTER_END -> -this
     else -> this
   }
 
-private const val INTERNAL_MIN_VALUE = -1
+private const val MAX_CHAPTERS = 10
+private const val INTERNAL_MIN_VALUE = -MAX_CHAPTERS
 private const val INTERNAL_MAX_VALUE = 120
 private const val INTERNAL_DISABLED = 0
 private const val INTERNAL_CHAPTER_END = -1
 
 private val labeledIndexes =
-  listOf(INTERNAL_CHAPTER_END, INTERNAL_DISABLED) + (5..INTERNAL_MAX_VALUE step 5)
+  (INTERNAL_MIN_VALUE..INTERNAL_DISABLED).toList() + (5..INTERNAL_MAX_VALUE step 5)

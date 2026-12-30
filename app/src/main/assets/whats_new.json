@@ -1,5 +1,18 @@
 [
   {
+    "id": "2026-12-30-1",
+    "title": "30 décembre 2026, reprise, minuteurs et enchaînement",
+    "items": [
+      "Reprise au bon endroit : après une pause de plus d'une minute, relancer la lecture depuis l'écran verrouillé, un casque ou un widget reprend là où vous avez écouté en dernier, même sur un autre appareil. Si le serveur ne répond pas en deux secondes, la lecture repart d'où elle était.",
+      "Minuteur par chapitres : arrêt après 2, 3 ou 5 chapitres (jusqu'à 10 avec le curseur). Le bouton du minuteur annonce combien il en reste.",
+      "Minuteur de nuit (Réglages, Lecture, Minuteur de sommeil) : il démarre tout seul quand vous lancez un livre aux heures que vous choisissez. Annulé, il reste éteint jusqu'à la nuit suivante.",
+      "Enchaîner le tome suivant (Réglages, Lecture) : à la fin d'un livre, le suivant de la série démarre tout seul, sauf si un minuteur a arrêté la lecture.",
+      "Sauter le début et la fin de chaque chapitre : à régler pour chaque livre, dans les détails du livre depuis le lecteur.",
+      "Sauter les silences (Réglages, Lecture).",
+      "Ces options sont désactivées par défaut, sauf la reprise au bon endroit. Lisio est testé avec Audiobookshelf 3.0.1."
+    ]
+  },
+  {
     "id": "2026-12-28-3",
     "title": "28 décembre 2026, vérification des applications",
     "items": [

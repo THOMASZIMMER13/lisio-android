@@ -1,0 +1,93 @@
+name: Fork real server
+
+# Lisio against a real Audiobookshelf 3 server, with generated books:
+#  1. tokens (they expire after 40 s there), including a session opened on version 2 before the
+#     server was updated;
+#  2. playback: the position listened elsewhere, the timers, the next book, the skipped parts;
+#  3. the end-to-end tests, against this server instead of the public demo one.
+# Publishes nothing. On demand, and on the branches that work on it.
+
+on:
+  push:
+    branches: [ "feat/reprise*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-server-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ABS_BEFORE: "2.39.0"
+  ABS_VERSION: "3.0.1"
+  ABS_DIR: ${{ github.workspace }}/abs-data
+
+jobs:
+  server:
+    if: github.repository != 'GrakovNe/lissen-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'zulu'
+          java-version: '25'
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost || true
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+
+      # started, filled and signed in to on version 2, then updated, as people do
+      - name: Start the server
+        run: |
+          chmod +x tools/ci/abs-server.sh ./gradlew
+          tools/ci/abs-server.sh library
+          tools/ci/abs-server.sh start "$ABS_BEFORE"
+          tools/ci/abs-server.sh setup
+          tools/ci/abs-server.sh tokens > "$RUNNER_TEMP/tokens.env"
+          sed -n 's/^OLD[A-Z_]*=\(..*\)$/::add-mask::\1/p' "$RUNNER_TEMP/tokens.env"
+          cat "$RUNNER_TEMP/tokens.env" >> "$GITHUB_ENV"
+          tools/ci/abs-server.sh start "$ABS_VERSION"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Lisio with this server
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tools/ci/server-tests.sh
+
+      - name: Server log
+        if: always()
+        run: docker logs --tail 80 lisio-abs || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: server-tests-${{ github.sha }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore

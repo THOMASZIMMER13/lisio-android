@@ -4,7 +4,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
+import org.grakovne.lissen.domain.ChaptersTimerOption
+import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.TimerOption
 import org.grakovne.lissen.playback.PlaybackEvent
 import org.grakovne.lissen.playback.PlaybackEventBus
@@ -22,9 +23,14 @@ class PlaybackTimer
     private var option: TimerOption? = null
     private var timer: SuspendableCountDownTimer? = null
 
-    // a chapter-end timer expires when the player actually stops at the end of the chapter, not
-    // when the countdown (thrown off by buffering while streaming) reaches zero
-    private var waitingForChapterEnd = false
+    // a chapter timer expires when the player actually stops at the end of its last chapter (one
+    // player item per chapter), not when the countdown (thrown off by buffering while
+    // streaming) reaches zero
+    private var targetIndex: Int? = null
+
+    /** A chapter timer runs and its last chapter is playing. */
+    val isChaptersTimerOnTargetChapter: Boolean
+      get() = targetIndex != null && exoPlayer.currentMediaItemIndex == targetIndex
 
     private val playerListener =
       object : Player.Listener {
@@ -32,7 +38,7 @@ class PlaybackTimer
           playWhenReady: Boolean,
           reason: Int,
         ) {
-          if (shouldExpireAtChapterEnd(waitingForChapterEnd, playWhenReady, reason)) {
+          if (shouldExpireAtChapterEnd(targetIndex != null, playWhenReady, reason)) {
             Timber.d("Chapter ended with a chapter-end timer, expiring")
             expire()
           }
@@ -41,7 +47,7 @@ class PlaybackTimer
         override fun onIsPlayingChanged(isPlaying: Boolean) {
           val currentTimer = timer ?: return
 
-          if (option == CurrentEpisodeTimerOption) {
+          if (option is ChaptersTimerOption) {
             when (isPlaying) {
               true -> {
                 timer = currentTimer.resume()
@@ -54,14 +60,23 @@ class PlaybackTimer
             }
           }
         }
+
+        override fun onPositionDiscontinuity(
+          oldPosition: Player.PositionInfo,
+          newPosition: Player.PositionInfo,
+          reason: Int,
+        ) {
+          if (newPosition.mediaItemIndex != oldPosition.mediaItemIndex) pauseAtTheTargetsEnd()
+        }
       }
 
     @OptIn(UnstableApi::class)
     fun startTimer(
       delayInSeconds: Double,
       option: TimerOption,
+      targetIndex: Int? = null,
     ) {
-      Timber.d("Starting timer: ${delayInSeconds.toInt()}s, option=$option")
+      Timber.d("Starting timer: ${delayInSeconds.toInt()}s, option=$option, targetIndex=$targetIndex")
       stopTimer()
 
       val totalMillis = (delayInSeconds * 1000).toLong()
@@ -78,9 +93,9 @@ class PlaybackTimer
             when (option) {
               // the countdown only drives the display and the fade; the player pauses itself
               // at the chapter's actual end, which then expires the timer
-              CurrentEpisodeTimerOption -> Timber.d("Chapter-end countdown over, waiting for the chapter to end")
+              is ChaptersTimerOption -> Timber.d("Chapter countdown over, waiting for the chapter to end")
 
-              else -> expire()
+              is DurationTimerOption -> expire()
             }
           },
         ).also { it.start() }
@@ -89,13 +104,23 @@ class PlaybackTimer
       exoPlayer.addListener(playerListener)
 
       this.option = option
-      waitingForChapterEnd = option == CurrentEpisodeTimerOption
-      // Media3 pauses exactly at the end of the current item: one chapter (or episode) per item
-      exoPlayer.pauseAtEndOfMediaItems = waitingForChapterEnd
+      this.targetIndex = targetIndex.takeIf { option is ChaptersTimerOption }
+      pauseAtTheTargetsEnd()
 
-      if (exoPlayer.isPlaying.not() && option == CurrentEpisodeTimerOption) {
+      if (exoPlayer.isPlaying.not() && option is ChaptersTimerOption) {
         timer?.pause()
       }
+    }
+
+    /** Media3 pauses exactly at the end of an item, when asked to: only for the timer's last chapter. */
+    @OptIn(UnstableApi::class)
+    private fun pauseAtTheTargetsEnd() {
+      exoPlayer.pauseAtEndOfMediaItems = isChaptersTimerOnTargetChapter
+    }
+
+    /** The outro of the timer's last chapter begins, and it is skipped: the chapter ends here. */
+    fun expireAtOutro() {
+      if (isChaptersTimerOnTargetChapter) expire()
     }
 
     private fun broadcastRemaining(seconds: Long) {
@@ -119,7 +144,7 @@ class PlaybackTimer
       timer?.cancel()
       timer = null
 
-      waitingForChapterEnd = false
+      targetIndex = null
       exoPlayer.pauseAtEndOfMediaItems = false
       exoPlayer.removeListener(playerListener)
     }

@@ -224,6 +224,8 @@ fun MediaDetailComposable(
             Text(stringResource(R.string.action_mark_as_unfinished))
           }
         }
+
+        AutoSkipSettingsComposable(bookId = playingBook.id)
       }
 
       if (null != totalDuration && libraryType == LibraryType.LIBRARY) {

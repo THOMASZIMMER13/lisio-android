@@ -23,6 +23,8 @@ class MediaLibrarySessionProvider
     @param:ApplicationContext private val context: Context,
     private val exoPlayer: ExoPlayer,
     private val callback: MediaLibrarySessionCallback,
+    private val positionElsewhere: PositionElsewhere,
+    private val mediaRepository: MediaRepository,
   ) {
     @OptIn(UnstableApi::class)
     fun provideMediaLibrarySession(
@@ -51,7 +53,7 @@ class MediaLibrarySessionProvider
         )
       }
       return MediaLibraryService.MediaLibrarySession
-        .Builder(mediaLibraryService, exoPlayer, callback)
+        .Builder(mediaLibraryService, catchUpPlayer(scope), callback)
         .setSessionActivity(
           PendingIntent.getActivity(
             context,
@@ -63,4 +65,13 @@ class MediaLibrarySessionProvider
         .build()
         .also { callback.observeMediaButtons(it, scope) }
     }
+
+    @OptIn(UnstableApi::class)
+    private fun catchUpPlayer(scope: CoroutineScope) =
+      CatchUpPlayer(
+        player = exoPlayer,
+        scope = scope,
+        newerPosition = positionElsewhere::find,
+        onMoved = mediaRepository::refreshTimer,
+      )
   }

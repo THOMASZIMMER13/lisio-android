@@ -20,6 +20,7 @@ class SettingsBackupManager
     private val download: DownloadPreferences,
     private val connection: ConnectionPreferences,
     private val diagnostics: DiagnosticsPreferences,
+    private val listening: ListeningPreferences,
   ) {
     /**
      * The backup is a plain JSON file: custom headers, which may hold credentials, are only in it
@@ -48,6 +49,7 @@ class SettingsBackupManager
         downloadChaptersCount = download.getDownloadChaptersCount(),
         defaultSleepTimerType = timerDto?.type,
         defaultSleepTimerMinutes = timerDto?.minutes,
+        defaultSleepTimerCount = timerDto?.count,
         sleepTimerSettings = playback.getSleepTimerSettings(),
         activityLoggingEnabled = diagnostics.isActivityLoggingEnabled(),
         forceCacheEnabled = library.isForceCache(),
@@ -55,6 +57,7 @@ class SettingsBackupManager
         userAgent = connection.getUserAgent(),
         customHeaders = connection.getCustomHeaders().takeIf { includeCustomHeaders },
         localUrls = connection.getLocalUrls(),
+        listening = listening.export(),
       )
     }
 
@@ -100,7 +103,12 @@ class SettingsBackupManager
       backup.downloadChaptersCount?.let { download.saveDownloadChaptersCount(it) }
 
       if (backup.defaultSleepTimerType != null) {
-        val option = TimerOptionDto(type = backup.defaultSleepTimerType, minutes = backup.defaultSleepTimerMinutes).toTimerOption()
+        val option =
+          TimerOptionDto(
+            type = backup.defaultSleepTimerType,
+            minutes = backup.defaultSleepTimerMinutes,
+            count = backup.defaultSleepTimerCount,
+          ).toTimerOption()
         playback.saveDefaultTimerOption(option)
       }
 
@@ -119,32 +127,10 @@ class SettingsBackupManager
       backup.customHeaders?.let { connection.saveCustomHeaders(it) }
       backup.localUrls?.let { connection.saveLocalUrls(it) }
 
+      backup.listening?.let { listening.import(it) }
+
       return ImportReport(sslBypassSkipped = backup.bypassSsl == true && connection.getSslBypass().not())
     }
-
-    private fun org.grakovne.lissen.domain.TimerOption.toDto() =
-      when (this) {
-        org.grakovne.lissen.domain.CurrentEpisodeTimerOption -> TimerOptionDto(type = "episode")
-        is org.grakovne.lissen.domain.DurationTimerOption -> TimerOptionDto(type = "duration", minutes = duration)
-      }
-
-    private fun TimerOptionDto.toTimerOption(): org.grakovne.lissen.domain.TimerOption? =
-      when (type) {
-        "episode" -> {
-          org.grakovne.lissen.domain.CurrentEpisodeTimerOption
-        }
-
-        "duration" -> {
-          minutes?.let {
-            org.grakovne.lissen.domain
-              .DurationTimerOption(it)
-          }
-        }
-
-        else -> {
-          null
-        }
-      }
   }
 
 /** What an import left out on purpose, for the listener to be told. */

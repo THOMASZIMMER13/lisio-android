@@ -51,6 +51,8 @@ sealed class PlaybackCommand {
   data class SetTimer(
     val delay: Double,
     val option: TimerOption,
+    // the last chapter of a chapter timer: the index of its player item
+    val targetIndex: Int? = null,
   ) : PlaybackCommand()
 
   data object CancelTimer : PlaybackCommand()

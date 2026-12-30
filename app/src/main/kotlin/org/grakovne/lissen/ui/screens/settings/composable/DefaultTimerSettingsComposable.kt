@@ -20,9 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.grakovne.lissen.R
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
-import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.LibraryType
+import org.grakovne.lissen.ui.components.timerOptionText
 import org.grakovne.lissen.ui.screens.player.composable.TimerComposable
 import org.grakovne.lissen.viewmodel.SettingsViewModel
 
@@ -35,27 +34,7 @@ fun DefaultTimerSettingsComposable(viewModel: SettingsViewModel) {
   val context = LocalContext.current
   val libraryType = preferredLibrary?.type ?: LibraryType.LIBRARY
 
-  val timerDescription =
-    when (val opt = defaultTimerOption) {
-      null -> {
-        stringResource(R.string.timer_option_disabled)
-      }
-
-      CurrentEpisodeTimerOption -> {
-        when (libraryType) {
-          LibraryType.PODCAST -> stringResource(R.string.timer_option_after_current_episode)
-          else -> stringResource(R.string.timer_option_after_current_chapter)
-        }
-      }
-
-      is DurationTimerOption -> {
-        context.resources.getQuantityString(
-          R.plurals.timer_option_after_time,
-          opt.duration,
-          opt.duration,
-        )
-      }
-    }
+  val timerDescription = defaultTimerOption.timerOptionText(context, libraryType)
 
   Row(
     modifier =

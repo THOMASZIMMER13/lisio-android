@@ -69,6 +69,7 @@ class SettingsBackupManagerTest {
         download = DownloadPreferences(store),
         connection = ConnectionPreferences(store),
         diagnostics = DiagnosticsPreferences(store),
+        listening = ListeningPreferences(store),
       )
   }
 
@@ -177,7 +178,8 @@ class SettingsBackupManagerTest {
 
       val backup = preferences.exportSettings()
 
-      assertEquals("episode", backup.defaultSleepTimerType)
+      assertEquals("chapters", backup.defaultSleepTimerType)
+      assertEquals(1, backup.defaultSleepTimerCount)
       assertNull(backup.defaultSleepTimerMinutes)
     }
 
@@ -445,7 +447,7 @@ class SettingsBackupManagerTest {
       preferences.importSettings(SettingsBackup(defaultSleepTimerType = "episode"))
 
       verify {
-        editor.putString("default_sleep_timer", match { it.contains("episode") })
+        editor.putString("default_sleep_timer", match { it.contains("\"type\":\"chapters\"") && it.contains("\"count\":1") })
       }
     }
 

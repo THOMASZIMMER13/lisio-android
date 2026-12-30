@@ -1,6 +1,6 @@
 package org.grakovne.lissen.playback
 
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
+import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.domain.DurationTimerOption
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,7 +27,7 @@ class ShakeToExtendTimerTest {
     assertFalse(listensForShake(enabled = true, option = thirtyMinutes, remainingSeconds = 300))
     assertFalse(listensForShake(enabled = true, option = thirtyMinutes, remainingSeconds = 0))
     // a chapter-end timer, no timer, or the setting off
-    assertFalse(listensForShake(enabled = true, option = CurrentEpisodeTimerOption, remainingSeconds = 45))
+    assertFalse(listensForShake(enabled = true, option = ChaptersTimerOption(1), remainingSeconds = 45))
     assertFalse(listensForShake(enabled = true, option = null, remainingSeconds = 45))
     assertFalse(listensForShake(enabled = false, option = thirtyMinutes, remainingSeconds = 45))
   }

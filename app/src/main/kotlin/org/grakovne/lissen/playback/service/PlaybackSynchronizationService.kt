@@ -44,6 +44,10 @@ class PlaybackSynchronizationService
     @Volatile
     private var currentItem: DetailedItem? = null
 
+    /** The item of the player's queue, or about to be: its chapters are the queue's items. */
+    val item: DetailedItem?
+      get() = currentItem
+
     @Volatile
     private var currentChapterIndex: Int? = null
 

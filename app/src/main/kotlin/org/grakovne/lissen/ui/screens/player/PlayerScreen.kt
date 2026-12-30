@@ -185,7 +185,8 @@ fun PlayerScreen(
 
   val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-  LaunchedEffect(Unit) {
+  // the next book of a series replaces this one in the same screen: it is prepared then too
+  LaunchedEffect(bookId) {
     val needsPreparation =
       playingItemChanged(bookId, playingBook) || cachePolicyChanged(cachingModelView, playingBook)
 
@@ -207,6 +208,14 @@ fun PlayerScreen(
     if (playInstantly) {
       playerViewModel.prepareAndPlay()
     }
+  }
+
+  // the next book of the series started by itself: the screen follows it
+  val followedBy by playerViewModel.followedBy.collectAsStateWithLifecycle()
+  LaunchedEffect(followedBy) {
+    followedBy
+      ?.takeIf { it.finishedId == bookId && it.next.id == playingBook?.id }
+      ?.let { navController.showPlayer(it.next.id, it.next.title, it.next.subtitle) }
   }
 
   LaunchedEffect(playingQueueExpanded) {

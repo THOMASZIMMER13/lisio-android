@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Options d'écoute propres à Lisio : minuteurs par chapitres et de nuit, tome suivant, génériques, silences. -->
+<resources>
+    <plurals name="timer_option_after_chapters">
+        <item quantity="one">Après %1$d chapitre</item>
+        <item quantity="other">Après %1$d chapitres</item>
+    </plurals>
+    <plurals name="timer_option_after_episodes">
+        <item quantity="one">Après %1$d épisode</item>
+        <item quantity="other">Après %1$d épisodes</item>
+    </plurals>
+    <string name="timer_presets_minutes">Minutes</string>
+    <string name="timer_presets_chapters">Chapitres</string>
+    <string name="timer_presets_episodes">Épisodes</string>
+    <plurals name="a11y_timer_chapters_left">
+        <item quantity="one">Minuteur, arrêt à la fin de ce chapitre</item>
+        <item quantity="other">Minuteur, encore %1$d chapitres avec celui-ci</item>
+    </plurals>
+    <plurals name="a11y_timer_episodes_left">
+        <item quantity="one">Minuteur, arrêt à la fin de cet épisode</item>
+        <item quantity="other">Minuteur, encore %1$d épisodes avec celui-ci</item>
+    </plurals>
+
+    <string name="night_timer_title">Minuteur de nuit</string>
+    <string name="night_timer_description">Le minuteur démarre tout seul quand vous lancez un livre pendant ces heures. Si vous l\'annulez, il reste éteint jusqu\'à la nuit suivante.</string>
+    <string name="night_timer_start">À partir de</string>
+    <string name="night_timer_end">Jusqu\'à</string>
+    <string name="night_timer_length">Arrêter la lecture</string>
+    <string name="announcement_night_timer">Minuteur de nuit démarré</string>
+
+    <string name="next_in_series_title">Enchaîner le tome suivant</string>
+    <string name="next_in_series_description">À la fin d\'un livre, le tome suivant de la série démarre tout seul, sauf si un minuteur a arrêté la lecture</string>
+    <string name="announcement_book_finished_next_playing">Livre terminé. Lecture du tome suivant : %1$s</string>
+
+    <string name="skip_silence_title">Sauter les silences</string>
+    <string name="skip_silence_description">Raccourcit les longs silences entre les phrases</string>
+
+    <string name="auto_skip_intro">Sauter le début de chaque chapitre</string>
+    <string name="auto_skip_outro">Sauter la fin de chaque chapitre</string>
+    <string name="auto_skip_off">Désactivé</string>
+</resources>

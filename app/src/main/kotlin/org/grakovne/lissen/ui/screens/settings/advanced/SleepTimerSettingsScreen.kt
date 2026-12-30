@@ -56,6 +56,7 @@ fun SleepTimerSettingsScreen(onBack: () -> Unit) {
   SleepTimerSettingsScreenContent(
     viewModel = viewModel,
     onBack = onBack,
+    nightTimer = { NightTimerSettingsComposable() },
   )
 }
 
@@ -63,6 +64,7 @@ fun SleepTimerSettingsScreen(onBack: () -> Unit) {
 internal fun SleepTimerSettingsScreenContent(
   viewModel: SettingsViewModel,
   onBack: () -> Unit,
+  nightTimer: @Composable () -> Unit = {},
 ) {
   val fadeEnabled by viewModel.sleepTimerFadeEnabled.collectAsStateWithLifecycle()
   val fadeSeconds by viewModel.sleepTimerFadeSeconds.collectAsStateWithLifecycle()
@@ -103,6 +105,8 @@ internal fun SleepTimerSettingsScreenContent(
         )
 
         DefaultTimerSettingsComposable(viewModel)
+
+        nightTimer()
 
         SettingsToggleItem(
           title = stringResource(R.string.sleep_timer_shake_title),

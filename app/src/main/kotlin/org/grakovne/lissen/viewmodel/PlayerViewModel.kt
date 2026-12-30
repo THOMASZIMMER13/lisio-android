@@ -23,6 +23,7 @@ import org.grakovne.lissen.domain.PlayingChapter
 import org.grakovne.lissen.domain.TimerOption
 import org.grakovne.lissen.persistence.preferences.LibraryPreferences
 import org.grakovne.lissen.persistence.preferences.PlaybackPreferences
+import org.grakovne.lissen.playback.FollowedBy
 import org.grakovne.lissen.playback.MediaRepository
 import org.grakovne.lissen.playback.PlaybackInterruption
 import timber.log.Timber
@@ -42,6 +43,7 @@ class PlayerViewModel
 
     /** The next book of the series once the playing one has ended (null otherwise). */
     val nextInSeries: StateFlow<Book?> = mediaRepository.nextInSeries
+    val followedBy: StateFlow<FollowedBy?> = mediaRepository.followedBy
 
     /** The stored ordering of the item the screen shows, which may not be the playing one yet. */
     fun episodeOrdering(itemId: String): Flow<EpisodeOrderingConfiguration?> = libraryPreferences.episodeOrderingFlow.map { it[itemId] }

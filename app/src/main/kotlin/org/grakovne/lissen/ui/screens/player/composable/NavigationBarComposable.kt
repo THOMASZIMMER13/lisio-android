@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +42,7 @@ import kotlinx.coroutines.launch
 import org.grakovne.lissen.R
 import org.grakovne.lissen.content.cache.persistent.CacheState
 import org.grakovne.lissen.domain.CacheStatus
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
+import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.domain.DetailedItem
 import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.LibraryType
@@ -198,13 +199,29 @@ fun NavigationBarComposable(
               null -> Icons.Outlined.Timer
               else -> TimerPlay
             },
-            contentDescription = stringResource(R.string.player_screen_timer_navigation),
+            contentDescription =
+              when (val option = timerOption) {
+                is ChaptersTimerOption -> {
+                  pluralStringResource(
+                    when (libraryType) {
+                      LibraryType.LIBRARY -> R.plurals.a11y_timer_chapters_left
+                      else -> R.plurals.a11y_timer_episodes_left
+                    },
+                    option.chapters,
+                    option.chapters,
+                  )
+                }
+
+                else -> {
+                  stringResource(R.string.player_screen_timer_navigation)
+                }
+              },
             modifier = Modifier.size(iconSize),
           )
         },
         label = {
           when (timerOption) {
-            is DurationTimerOption, CurrentEpisodeTimerOption -> {
+            is DurationTimerOption, is ChaptersTimerOption -> {
               Text(
                 text =
                   timerRemaining

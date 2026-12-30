@@ -20,8 +20,11 @@ C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [Grako
 ### Écoute
 - Navigation par onglets (Accueil, Bibliothèque, Recherche, Téléchargements) avec mini-lecteur, qui affiche le chapitre en cours.
 - Lecture directe depuis les listes, sans ouvrir le lecteur.
-- Fin de livre : le tome suivant de la série est annoncé et proposé, sans démarrer tout seul.
-- Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, minuteur de sommeil (durée ou fin du chapitre), signets.
+- Fin de livre : le tome suivant de la série est annoncé et proposé ; il ne démarre tout seul que si vous activez l'option.
+- **Reprise au bon endroit** : après une pause de plus d'une minute, l'écran verrouillé, un casque ou un widget reprennent là où vous avez écouté en dernier, même sur un autre appareil.
+- **Minuteur de sommeil** : par durée, par nombre de chapitres, ou automatique la nuit aux heures choisies.
+- Début et fin de chaque chapitre sautés (à régler par livre), silences sautés : en option.
+- Retour de quelques secondes à la pause (réglable), égaliseur, renforcement du volume, signets.
 - Widgets d'écran d'accueil (lecteur, couverture, petite couverture 1 × 1 qui met en lecture ou en pause) et raccourci « Reprendre la lecture » sur l'icône.
 - **Android Auto** : Récents (avec la progression de chaque livre), Nouveautés (les derniers livres ajoutés), bibliothèque par séries, auteurs, genres et étiquettes, téléchargements ; boutons vitesse et signet ; commande vocale (« Ok Google, écoute *titre* sur Lisio »).
 

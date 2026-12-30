@@ -2,6 +2,7 @@ package org.grakovne.lissen.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -28,13 +29,17 @@ import org.grakovne.lissen.domain.LibraryEntry
 import org.grakovne.lissen.domain.LibraryType
 import org.grakovne.lissen.domain.SeekTime
 import org.grakovne.lissen.domain.TimerOption
+import org.grakovne.lissen.playback.autoskip.AutoSkipConfiguration
+import org.grakovne.lissen.playback.night.NightTimerSettings
 import org.grakovne.lissen.ui.navigation.AppNavigationService
 import org.grakovne.lissen.ui.screens.library.composables.BookComposable
 import org.grakovne.lissen.ui.screens.library.composables.SeriesComposable
+import org.grakovne.lissen.ui.screens.player.composable.AutoSkipSettingsContent
 import org.grakovne.lissen.ui.screens.player.composable.PlaybackSpeedComposable
 import org.grakovne.lissen.ui.screens.player.composable.TimerComposable
 import org.grakovne.lissen.ui.screens.player.composable.TrackControlComposable
 import org.grakovne.lissen.ui.screens.player.composable.placeholder.TrackControlPlaceholderComposable
+import org.grakovne.lissen.ui.screens.settings.advanced.NightTimerSettingsContent
 import org.grakovne.lissen.ui.screens.settings.advanced.SleepTimerSettingsScreenContent
 import org.grakovne.lissen.ui.screens.settings.composable.ServerInfoComposable
 import org.grakovne.lissen.ui.screens.settings.composable.WhatsNewDialog
@@ -119,6 +124,24 @@ class AccessibilityChecksTest {
 
     composeRule.setContent {
       SleepTimerSettingsScreenContent(viewModel = viewModel, onBack = {})
+    }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun nightTimerWithItsHours() {
+    composeRule.setContent {
+      Column { NightTimerSettingsContent(settings = NightTimerSettings(enabled = true), onChange = {}) }
+    }
+
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun skippedPartsOfTheChapters() {
+    composeRule.setContent {
+      Column { AutoSkipSettingsContent(configuration = AutoSkipConfiguration(introSeconds = 10, outroSeconds = 0), onChange = {}) }
     }
 
     composeRule.onRoot().tryPerformAccessibilityChecks()

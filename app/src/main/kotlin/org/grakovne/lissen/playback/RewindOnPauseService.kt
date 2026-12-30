@@ -11,21 +11,27 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.grakovne.lissen.common.RunningComponent
 import org.grakovne.lissen.persistence.preferences.PlaybackPreferences
+import org.grakovne.lissen.playback.autoskip.AutoSkipPreferences
+import org.grakovne.lissen.playback.autoskip.durationMs
+import org.grakovne.lissen.playback.autoskip.skippable
+import org.grakovne.lissen.playback.service.PlaybackSynchronizationService
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Where a pause sends playback back to: [seconds] earlier, never before the start of the
- * chapter (each chapter is its own player item, so 0 is its start); null when there is nothing
+ * chapter (each chapter is its own player item, so 0 is its start), nor before [limitMs], the
+ * end of its skipped intro; null when there is nothing
  * to do (off, or already at the start).
  */
 internal fun rewindTarget(
   positionMs: Long,
   seconds: Int,
+  limitMs: Long = 0L,
 ): Long? {
   if (seconds <= 0) return null
-  val target = (positionMs - seconds * MILLIS_PER_SECOND).coerceAtLeast(0L)
+  val target = (positionMs - seconds * MILLIS_PER_SECOND).coerceAtLeast(limitMs)
   // a seek to the same place is still a seek for every other listener
   return target.takeIf { it < positionMs }
 }
@@ -47,6 +53,8 @@ class RewindOnPauseService
   constructor(
     private val player: ExoPlayer,
     private val preferences: PlaybackPreferences,
+    private val autoSkipPreferences: AutoSkipPreferences,
+    private val synchronization: PlaybackSynchronizationService,
   ) : RunningComponent {
     // audio has played since the last jump or pause: without it a pause has nothing to repeat, and
     // onPlayWhenReadyChanged fires again when only the reason of the pause changes
@@ -89,10 +97,18 @@ class RewindOnPauseService
       if (player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE) return
 
       val position = player.currentPosition
-      val target = rewindTarget(position, preferences.getRewindOnPauseSeconds()) ?: return
+      val target = rewindTarget(position, preferences.getRewindOnPauseSeconds(), limitMs(position)) ?: return
 
       Timber.d("Rewind on pause: chapter=${player.currentMediaItemIndex}, fromMs=$position, toMs=$target")
       player.seekTo(target)
+    }
+
+    private fun limitMs(positionMs: Long): Long {
+      // matched by its chapter count, as the skipping of intros does
+      val book = synchronization.item?.takeIf { it.chapters.size == player.mediaItemCount } ?: return 0L
+      val chapter = book.chapters.getOrNull(player.currentMediaItemIndex) ?: return 0L
+
+      return autoSkipPreferences.get(book.id).skippable(chapter.durationMs)?.rewindLimitMs(positionMs) ?: 0L
     }
   }
 

@@ -21,7 +21,6 @@ import org.grakovne.lissen.content.ExternalCoverProvider
 import org.grakovne.lissen.domain.BookFile
 import org.grakovne.lissen.domain.DetailedItem
 import org.grakovne.lissen.domain.PlayingChapter
-import org.grakovne.lissen.domain.TimerOption
 import org.grakovne.lissen.persistence.preferences.PlaybackPreferences
 import org.grakovne.lissen.playback.MediaLibrarySessionProvider
 import org.grakovne.lissen.playback.PlaybackCommand
@@ -72,7 +71,7 @@ class PlaybackService : MediaLibraryService() {
 
           is PlaybackCommand.SetTimer -> {
             Timber.d("Command received: SET_TIMER delay=${command.delay}")
-            setTimer(command.delay, command.option)
+            setTimer(command)
           }
 
           PlaybackCommand.CancelTimer -> {
@@ -150,12 +149,9 @@ class PlaybackService : MediaLibraryService() {
     }
   }
 
-  private fun setTimer(
-    delay: Double,
-    option: TimerOption,
-  ) {
-    playbackTimer.startTimer(delay, option)
-    Timber.d("Timer started for ${delay * 1000} ms.")
+  private fun setTimer(command: PlaybackCommand.SetTimer) {
+    playbackTimer.startTimer(command.delay, command.option, command.targetIndex)
+    Timber.d("Timer started for ${command.delay * 1000} ms.")
   }
 
   private fun cancelTimer() {

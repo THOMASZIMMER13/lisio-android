@@ -31,6 +31,7 @@ data class SettingsBackup(
   val downloadChaptersCount: Int? = null,
   val defaultSleepTimerType: String? = null,
   val defaultSleepTimerMinutes: Int? = null,
+  val defaultSleepTimerCount: Int? = null,
   val sleepTimerSettings: SleepTimerSettings? = null,
   val activityLoggingEnabled: Boolean? = null,
   val forceCacheEnabled: Boolean? = null,
@@ -38,6 +39,7 @@ data class SettingsBackup(
   val userAgent: String? = null,
   val customHeaders: List<ServerRequestHeader>? = null,
   val localUrls: List<LocalUrl>? = null,
+  val listening: ListeningBackup? = null,
 ) {
   companion object {
     const val SCHEMA_VERSION = 1

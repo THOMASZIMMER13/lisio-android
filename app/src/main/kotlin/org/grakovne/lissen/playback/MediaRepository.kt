@@ -24,8 +24,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.grakovne.lissen.R
 import org.grakovne.lissen.common.EpisodeOrderingConfiguration
 import org.grakovne.lissen.common.announcement.AnnouncementBus
@@ -38,13 +40,16 @@ import org.grakovne.lissen.content.ordering.ReorderPlanner
 import org.grakovne.lissen.content.series.NextInSeriesFinder
 import org.grakovne.lissen.domain.Book
 import org.grakovne.lissen.domain.Bookmark
-import org.grakovne.lissen.domain.CurrentEpisodeTimerOption
+import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.domain.DetailedItem
 import org.grakovne.lissen.domain.DetailedItem.Companion.same
 import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.LibraryType
 import org.grakovne.lissen.domain.TimerOption
+import org.grakovne.lissen.persistence.preferences.ListeningPreferences
 import org.grakovne.lissen.persistence.preferences.PlaybackPreferences
+import org.grakovne.lissen.playback.autoskip.AutoSkipPreferences
+import org.grakovne.lissen.playback.autoskip.PlaybackSteps
 import org.grakovne.lissen.playback.service.DefaultTimerActivator
 import org.grakovne.lissen.playback.service.PlaybackService
 import org.grakovne.lissen.playback.service.calculateChapterIndex
@@ -68,6 +73,10 @@ class MediaRepository
     private val announcements: AnnouncementBus,
     private val nextInSeriesFinder: NextInSeriesFinder,
     private val finishedDownloads: FinishedDownloadsCleaner,
+    private val listeningPreferences: ListeningPreferences,
+    private val autoSkipPreferences: AutoSkipPreferences,
+    private val steps: PlaybackSteps,
+    private val wakeLock: ShortWakeLock,
   ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var mediaController: MediaController
@@ -85,6 +94,13 @@ class MediaRepository
     private val _timerOption = MutableStateFlow<TimerOption?>(null)
     val timerOption: StateFlow<TimerOption?> = _timerOption.asStateFlow()
 
+    // the last chapter of a chapter timer, by id: seeks and reorders keep it, only a new choice
+    // or a chapter picked by the listener moves it
+    private var timerTargetChapterId: String? = null
+
+    // the seek this repository makes itself, which adjusts the timer on its own
+    private var seeking = false
+
     private val _timerRemaining = MutableStateFlow<Long?>(null)
     val timerRemaining: StateFlow<Long?> = _timerRemaining.asStateFlow()
 
@@ -100,6 +116,10 @@ class MediaRepository
     // the next book of the series once the playing one has ended; cleared when a book is loaded
     private val _nextInSeries = MutableStateFlow<Book?>(null)
     val nextInSeries: StateFlow<Book?> = _nextInSeries.asStateFlow()
+
+    // the last book that started by itself after another of its series, for the player's screen
+    private val _followedBy = MutableStateFlow<FollowedBy?>(null)
+    val followedBy: StateFlow<FollowedBy?> = _followedBy.asStateFlow()
     val playingBook: StateFlow<DetailedItem?> = _playingBook.asStateFlow()
 
     private val _mediaPreparingError = MutableStateFlow(false)
@@ -174,6 +194,9 @@ class MediaRepository
 
                       _isPlaybackReady.value = true
 
+                      // another queue (a new book, a new order): a chapter timer counts from here
+                      adjustTimer(totalPosition.value, retarget = true)
+
                       if (_playAfterPrepare.value) {
                         _playAfterPrepare.value = false
                         play()
@@ -210,7 +233,7 @@ class MediaRepository
                   when {
                     isPlaying -> {
                       progressPoller.start()
-                      defaultTimerActivator.onPlaybackStarted { updateTimer(it) }
+                      startUsualTimer()
                       // listened to again: a finished book waiting to be removed stays
                       _playingBook.value?.let { finishedDownloads.keep(it.id) }
                     }
@@ -228,6 +251,9 @@ class MediaRepository
                   reason: Int,
                 ) {
                   updateProgressWhenReady()
+                  // a chapter played through, or a move made elsewhere (the notification, a
+                  // skipped intro): the time left to the end of the last chapter changes
+                  if (seeking.not()) adjustTimer(totalPosition.value)
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
@@ -244,8 +270,10 @@ class MediaRepository
                     // The position stays at the end (synced as such: the book is finished) and
                     // the listener is told, instead of a silent jump back to the first chapter.
                     // Pressing play again restarts from the beginning (see play()).
+                    // (stopped by a sleep timer in the last chapter, it is not playing any more)
+                    val listening = mediaController.playWhenReady
                     mediaController.pause()
-                    announceItemFinished(_playingBook.value)
+                    announceItemFinished(_playingBook.value, listening)
                   }
                 }
 
@@ -287,30 +315,28 @@ class MediaRepository
 
       when (timerOption) {
         is DurationTimerOption -> {
+          timerTargetChapterId = null
           scheduleServiceTimer(timerOption.duration * 60.0, timerOption)
         }
 
-        is CurrentEpisodeTimerOption -> {
-          val playingBook = playingBook.value ?: return
-          val currentPosition = position ?: totalPosition.value
-
-          val (chapterIndex, chapterPosition) = calculateChapterIndexAndPosition(playingBook, currentPosition)
-          val chapterDuration =
-            chapterIndex
-              .takeIf { it in playingBook.chapters.indices }
-              ?.let { playingBook.chapters[it].duration }
-              ?: return
-
-          scheduleServiceTimer(
-            delay = (chapterDuration - chapterPosition) / _playbackSpeed.value,
-            option = timerOption,
-          )
+        is ChaptersTimerOption -> {
+          timerTargetChapterId = null
+          scheduleChaptersTimer(timerOption, position ?: totalPosition.value)
         }
 
         null -> {
+          timerTargetChapterId = null
           cancelServiceTimer()
         }
       }
+    }
+
+    /** The timer of the night or the default one, when playback starts, with a word about the first. */
+    private fun startUsualTimer() {
+      defaultTimerActivator.onPlaybackStarted(
+        running = _timerOption.value,
+        onNightTimer = { announcements.announce(R.string.announcement_night_timer) },
+      ) { updateTimer(it) }
     }
 
     fun rewind() {
@@ -318,7 +344,7 @@ class MediaRepository
     }
 
     fun forward() {
-      seekTo(totalPosition.value + getSeekTime(preferences.getSeekTime().forward))
+      seekTo(totalPosition.value + getSeekTime(preferences.getSeekTime().forward), step = true)
     }
 
     fun setChapter(index: Int) {
@@ -329,7 +355,7 @@ class MediaRepository
             .chapters[index]
             .start
 
-        seekTo(chapterStartsAt)
+        seekTo(chapterStartsAt, retarget = true)
       } catch (ex: Exception) {
         Timber.w("Unable to set chapter index=$index for ${book.id} due to: ${ex.message}")
         return
@@ -593,8 +619,9 @@ class MediaRepository
     private fun scheduleServiceTimer(
       delay: Double,
       option: TimerOption,
+      targetIndex: Int? = null,
     ) {
-      eventBus.send(PlaybackCommand.SetTimer(delay, option))
+      eventBus.send(PlaybackCommand.SetTimer(delay, option, targetIndex))
     }
 
     private fun cancelServiceTimer() {
@@ -604,6 +631,7 @@ class MediaRepository
     fun clearPreparedItem() {
       if (timerOption.value != null) {
         _timerOption.value = null
+        timerTargetChapterId = null
         cancelServiceTimer()
       }
 
@@ -790,7 +818,13 @@ class MediaRepository
       }
     }
 
-    private fun seekTo(position: Double) {
+    private fun seekTo(
+      position: Double,
+      // the "forward" step, which skips an intro or an outro it lands in
+      step: Boolean = false,
+      // a chapter chosen by the listener: a chapter timer counts from it
+      retarget: Boolean = false,
+    ) {
       val book = playingBook.value ?: return
 
       if (book.chapters.isEmpty()) {
@@ -838,27 +872,52 @@ class MediaRepository
 
       withMain {
         if (::mediaController.isInitialized) {
-          mediaController.seekTo(chapterIndex, (chapterPosition * 1000).toLong())
+          val positionMs = (chapterPosition * 1000).toLong()
+          if (step) steps.expect(chapterIndex, positionMs)
+
+          seeking = true
+          mediaController.seekTo(chapterIndex, positionMs)
+          seeking = false
           updateProgressWhenReady()
         }
       }
 
-      adjustTimer(safePosition)
+      adjustTimer(safePosition, retarget)
     }
 
-    private fun adjustTimer(position: Double) {
-      when (_timerOption.value) {
-        is CurrentEpisodeTimerOption -> {
-          updateTimer(
-            timerOption = _timerOption.value,
-            position = position,
-          )
-        }
+    /** Playback was moved by the player itself (see [CatchUpPlayer]). */
+    fun refreshTimer() = updateProgressWhenReady().also { adjustTimer(totalPosition.value) }
 
-        is DurationTimerOption -> {}
+    private fun adjustTimer(
+      position: Double,
+      retarget: Boolean = false,
+    ) {
+      val option = _timerOption.value as? ChaptersTimerOption ?: return
+      if (retarget) timerTargetChapterId = null
 
-        null -> {}
-      }
+      scheduleChaptersTimer(option, position)
+    }
+
+    private fun scheduleChaptersTimer(
+      option: ChaptersTimerOption,
+      position: Double,
+    ) {
+      val book = playingBook.value ?: return
+      val plan =
+        planChaptersTimer(
+          item = book,
+          position = position,
+          chapters = option.chapters,
+          targetChapterId = timerTargetChapterId,
+          speed = _playbackSpeed.value,
+          autoSkip = autoSkipPreferences.get(book.id),
+        ) ?: return
+
+      timerTargetChapterId = plan.targetChapterId
+      // what is shown and said is the number of chapters left
+      val left = ChaptersTimerOption(plan.chapters)
+      _timerOption.value = left
+      scheduleServiceTimer(plan.delaySeconds, left, plan.targetIndex)
     }
 
     private fun updateCurrentTrackData() {
@@ -1028,21 +1087,53 @@ class MediaRepository
 
     /**
      * A book of a series that ends offers the next one: it is said ("Book finished. Next in the
-     * series: <title>") and kept for the player's "Play the next book". Nothing starts by itself.
+     * series: <title>") and kept for the player's "Play the next book". It only starts by itself
+     * with the setting on, when the book really ended while [listening].
      */
-    private fun announceItemFinished(finished: DetailedItem?) {
+    private fun announceItemFinished(
+      finished: DetailedItem?,
+      listening: Boolean,
+    ) {
       // a downloaded book played to its end may be removed later ("Remove finished books")
       finished?.takeIf { it.libraryType != LibraryType.PODCAST }?.let { finishedDownloads.onBookFinished(it.id) }
 
-      scope.launch {
-        val next = finished?.let { nextInSeriesFinder.find(it) }
-        _nextInSeries.value = next
+      val follow = listening && listeningPreferences.isNextInSeriesPlayed()
 
-        when (next) {
-          null -> announcements.announce(itemFinishedAnnouncement(finished?.libraryType))
-          else -> announcements.announce(R.string.announcement_book_finished_next, next.title)
+      scope.launch {
+        // the player has stopped: the phone must not fall asleep before the next book plays
+        wakeLock.hold(NEXT_BOOK_WAKE_LOCK_MS) {
+          val next = finished?.let { nextInSeriesFinder.find(it) }
+          _nextInSeries.value = next
+
+          when {
+            next == null -> announcements.announce(itemFinishedAnnouncement(finished?.libraryType))
+            follow && playNext(finished, next) -> announcements.announce(R.string.announcement_book_finished_next_playing, next.title)
+            else -> announcements.announce(R.string.announcement_book_finished_next, next.title)
+          }
         }
       }
+    }
+
+    /** Plays [next] at its own position, unless the listener did something else meanwhile. A sleep timer goes on. */
+    private suspend fun playNext(
+      finished: DetailedItem,
+      next: Book,
+    ): Boolean {
+      val book =
+        withContext(Dispatchers.IO) { mediaChannel.fetchBook(next.id, finished.libraryType) }
+          .fold(onSuccess = { it }, onFailure = { null })
+          ?.takeIf { it.canProducePlaybackQueue() }
+          ?: return false
+
+      if (_playingBook.value?.id != finished.id || _isPlaying.value) return false
+
+      Timber.d("Book ${finished.id} ended: playing ${book.id}, the next of its series")
+      _isPlaybackReady.value = false
+      playBook(book)
+      _followedBy.value = FollowedBy(finishedId = finished.id, next = next)
+      // until the player holds it by itself again
+      withTimeoutOrNull(NEXT_BOOK_START_MS) { isPlaying.first { it } }
+      return true
     }
 
     private fun withMain(action: () -> Unit) {
@@ -1059,11 +1150,20 @@ class MediaRepository
       private const val BOOKMARK_MATCH_EPSILON = 1e-3
       private const val PROGRESS_UPDATE_INTERVAL_MS = 500L
 
+      private const val NEXT_BOOK_WAKE_LOCK_MS = 60_000L
+      private const val NEXT_BOOK_START_MS = 15_000L
+
       private val INTERRUPTED_STATES = setOf(PlaybackInterruption.RETRYING, PlaybackInterruption.FAILED)
 
       private fun getSeekTime(seconds: Int?): Long = seconds?.toLong() ?: 30L
     }
   }
+
+/** [next] started by itself when the book [finishedId] of the same series ended. */
+data class FollowedBy(
+  val finishedId: String,
+  val next: Book,
+)
 
 /** What to say when the last item of the queue has played to its end. */
 internal fun itemFinishedAnnouncement(libraryType: LibraryType?): Int =
