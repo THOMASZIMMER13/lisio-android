@@ -29,8 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,6 @@ import org.grakovne.lissen.content.cache.persistent.CacheState
 import org.grakovne.lissen.domain.CacheStatus
 import org.grakovne.lissen.domain.ChaptersTimerOption
 import org.grakovne.lissen.domain.DetailedItem
-import org.grakovne.lissen.domain.DurationTimerOption
 import org.grakovne.lissen.domain.LibraryType
 import org.grakovne.lissen.playback.service.calculateChapterIndex
 import org.grakovne.lissen.ui.extensions.formatPlaybackSpeed
@@ -149,11 +150,14 @@ fun NavigationBarComposable(
           )
         },
         label = {
-          Text(
+          TabLabel(
             text = stringResource(R.string.player_screen_downloads_navigation),
+            spoken =
+              when (cacheProgress.status) {
+                is CacheStatus.Caching -> stringResource(R.string.player_screen_download_in_progress, cacheProgress.percent())
+                else -> null
+              },
             style = labelStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
           )
         },
         enabled = hasEpisodes,
@@ -176,11 +180,12 @@ fun NavigationBarComposable(
           )
         },
         label = {
-          Text(
-            text = provideSpeedLabel(playbackSpeed) ?: stringResource(R.string.player_screen_playback_speed_navigation),
+          val speed = provideSpeedLabel(playbackSpeed)
+          val name = stringResource(R.string.player_screen_playback_speed_navigation)
+          TabLabel(
+            text = speed ?: name,
+            spoken = speed?.let { "$name, $it" },
             style = labelStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
           )
         },
         selected = false,
@@ -199,49 +204,22 @@ fun NavigationBarComposable(
               null -> Icons.Outlined.Timer
               else -> TimerPlay
             },
-            contentDescription =
-              when (val option = timerOption) {
-                is ChaptersTimerOption -> {
-                  val book = libraryType == LibraryType.LIBRARY
-                  when {
-                    option.chapters == 1 && book -> stringResource(R.string.a11y_timer_last_chapter)
-                    option.chapters == 1 -> stringResource(R.string.a11y_timer_last_episode)
-                    book -> pluralStringResource(R.plurals.a11y_timer_chapters_left, option.chapters, option.chapters)
-                    else -> pluralStringResource(R.plurals.a11y_timer_episodes_left, option.chapters, option.chapters)
-                  }
-                }
-
-                else -> {
-                  stringResource(R.string.player_screen_timer_navigation)
-                }
-              },
+            contentDescription = null,
             modifier = Modifier.size(iconSize),
           )
         },
         label = {
-          when (timerOption) {
-            is DurationTimerOption, is ChaptersTimerOption -> {
-              Text(
-                text =
-                  timerRemaining
-                    ?.toInt()
-                    ?.formatTime(false)
-                    ?: stringResource(R.string.player_screen_timer_navigation),
-                style = labelStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-
-            null -> {
-              Text(
-                text = stringResource(R.string.player_screen_timer_navigation),
-                style = labelStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-              )
-            }
-          }
+          val name = stringResource(R.string.player_screen_timer_navigation)
+          val remaining = timerRemaining?.takeIf { timerOption != null }?.toInt()?.formatTime(false)
+          TabLabel(
+            text = remaining ?: name,
+            spoken =
+              when (val option = timerOption) {
+                is ChaptersTimerOption -> chaptersLeft(option.chapters, libraryType)
+                else -> remaining?.let { "$name, $it" }
+              },
+            style = labelStyle,
+          )
         },
         enabled = hasEpisodes,
         selected = false,
@@ -320,6 +298,47 @@ fun NavigationBarComposable(
 }
 
 /**
+ * A tab's label, with what a screen reader says instead when the text alone does not tell
+ * ("10:41"). It has to be said here: under a visible label, Material drops the icon's own
+ * description.
+ */
+@Composable
+internal fun TabLabel(
+  text: String,
+  spoken: String?,
+  style: TextStyle,
+) {
+  Text(
+    text = text,
+    style = style,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier =
+      when (spoken) {
+        null -> Modifier
+        else -> Modifier.clearAndSetSemantics { contentDescription = spoken }
+      },
+  )
+}
+
+/** "Timer, 3 chapters left with this one", or that it stops at the end of this one. */
+@Composable
+private fun chaptersLeft(
+  chapters: Int,
+  libraryType: LibraryType,
+): String {
+  val book = libraryType == LibraryType.LIBRARY
+  return when {
+    chapters == 1 && book -> stringResource(R.string.a11y_timer_last_chapter)
+    chapters == 1 -> stringResource(R.string.a11y_timer_last_episode)
+    book -> pluralStringResource(R.plurals.a11y_timer_chapters_left, chapters, chapters)
+    else -> pluralStringResource(R.plurals.a11y_timer_episodes_left, chapters, chapters)
+  }
+}
+
+private fun CacheState.percent(): Int = (progress.coerceIn(0.0, 1.0) * 100).toInt()
+
+/**
  * The Speed tab label: the playback speed while it differs from normal, so a changed speed shows
  * without opening the sheet (as the Timer tab shows its countdown). Null at normal speed, where
  * the tab keeps its plain label.
@@ -336,7 +355,7 @@ private fun DownloadProgressIcon(
 ) {
   if (cacheState.status is CacheStatus.Caching) {
     val iconSize = size - 2.dp
-    val percent = (cacheState.progress.coerceIn(0.0, 1.0) * 100).toInt()
+    val percent = cacheState.percent()
     // Announce the active download and its progress; without it the spinner is silent to TalkBack.
     val progressDescription = stringResource(R.string.player_screen_download_in_progress, percent)
     CircularProgressIndicator(

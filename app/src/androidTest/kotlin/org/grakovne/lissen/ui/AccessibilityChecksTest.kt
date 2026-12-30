@@ -3,12 +3,17 @@ package org.grakovne.lissen.ui
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme.typography
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -36,6 +41,7 @@ import org.grakovne.lissen.ui.screens.library.composables.BookComposable
 import org.grakovne.lissen.ui.screens.library.composables.SeriesComposable
 import org.grakovne.lissen.ui.screens.player.composable.AutoSkipSettingsContent
 import org.grakovne.lissen.ui.screens.player.composable.PlaybackSpeedComposable
+import org.grakovne.lissen.ui.screens.player.composable.TabLabel
 import org.grakovne.lissen.ui.screens.player.composable.TimerComposable
 import org.grakovne.lissen.ui.screens.player.composable.TrackControlComposable
 import org.grakovne.lissen.ui.screens.player.composable.placeholder.TrackControlPlaceholderComposable
@@ -145,6 +151,23 @@ class AccessibilityChecksTest {
     }
 
     composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  /** Under a visible label, a tab says its label only: "10:41" has to carry the rest itself. */
+  @Test
+  fun aPlayerTabSaysWhatItsShortTextMeans() {
+    composeRule.setContent {
+      NavigationBar {
+        NavigationBarItem(
+          selected = false,
+          onClick = {},
+          icon = {},
+          label = { TabLabel(text = "10:41", spoken = "Timer, 2 chapters left with this one", style = typography.labelSmall) },
+        )
+      }
+    }
+
+    composeRule.onNodeWithContentDescription("Timer, 2 chapters left with this one").assertHasClickAction()
   }
 
   private fun settingsViewModel() =

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -57,7 +58,9 @@ fun CommonSettingsItemComposable(
       ) {
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        // a long list (the hours of the night timer) opens on the current choice
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = items.indexOf(selectedItem).coerceAtLeast(0))
+        LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
           itemsIndexed(items) { index, item ->
             val isSelected = item.id == activeItem?.id
             ListItem(
