@@ -12,12 +12,15 @@ adb shell settings put global hide_error_dialogs 1
 ./gradlew :app:installDebug :app:installDebugAndroidTest "-Proom.schemaLocation=$PWD/app/schemas" || exit 1
 adb shell pm grant org.grakovne.lissen.access.debug android.permission.POST_NOTIFICATIONS || true
 
-class=org.grakovne.lissen.server.RealServerTest
-tests=$(grep -A1 '@Test' app/src/androidTest/kotlin/org/grakovne/lissen/server/RealServerTest.kt | sed -n 's/^ *fun \([A-Za-z0-9]*\)().*/\1/p')
+package=org.grakovne.lissen.server
+tests=$(for class in RealServerTest NextInSeriesScreenTest; do
+  grep -A1 '@Test' "app/src/androidTest/kotlin/org/grakovne/lissen/server/$class.kt" | sed -n "s/^ *fun \([A-Za-z0-9]*\)().*/$class#\1/p"
+done)
 failed=0
-for test in $tests; do
+for name in $tests; do
+  test="${name#*#}"
   adb logcat -c
-  adb shell am instrument -w -e class "$class#$test" -e absHost http://10.0.2.2:13378 \
+  adb shell am instrument -w -e class "$package.$name" -e absHost http://10.0.2.2:13378 \
     -e oldToken "${OLD_TOKEN:-none}" -e oldAccessToken "${OLD_ACCESS_TOKEN:-none}" -e oldRefreshToken "${OLD_REFRESH_TOKEN:-none}" \
     org.grakovne.lissen.access.debug.test/org.grakovne.lissen.HiltTestRunner > "$results/$test.txt" 2>&1
   if grep -q '^OK (1 test)' "$results/$test.txt"; then

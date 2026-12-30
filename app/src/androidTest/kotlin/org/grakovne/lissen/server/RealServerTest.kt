@@ -28,7 +28,6 @@ import org.grakovne.lissen.playback.autoskip.AutoSkipPreferences
 import org.grakovne.lissen.playback.autoskip.AutoSkipService
 import org.grakovne.lissen.playback.night.NightTimerSettings
 import org.grakovne.lissen.ui.PlaybackGraphTeardown
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -40,8 +39,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
-import java.net.HttpURLConnection
-import java.net.URL
 import javax.inject.Inject
 
 /**
@@ -86,7 +83,7 @@ class RealServerTest {
   private val instrumentation = InstrumentationRegistry.getInstrumentation()
   private val arguments = InstrumentationRegistry.getArguments()
   private val host = arguments.getString("absHost").orEmpty()
-  private val otherDevice by lazy { OtherDevice(host, USER, PASSWORD) }
+  private val otherDevice by lazy { OtherDevice(host) }
 
   @get:Rule(order = 1)
   val setupRule =
@@ -138,7 +135,7 @@ class RealServerTest {
     assumeTrue("Needs the tokens of the server before its update", oldRefresh.isNotEmpty())
 
     session.saveHost(host)
-    session.saveUsername(USER)
+    session.saveUsername(SERVER_USER)
     session.saveToken(arguments.getString("oldToken").orEmpty())
     session.saveAccessToken(arguments.getString("oldAccessToken").orEmpty())
     session.saveRefreshToken(oldRefresh)
@@ -155,7 +152,7 @@ class RealServerTest {
     assumeTrue("Needs the tokens of the server before its update", oldToken.isNotEmpty())
 
     session.saveHost(host)
-    session.saveUsername(USER)
+    session.saveUsername(SERVER_USER)
     session.saveToken(oldToken)
 
     val libraries = runBlocking { mediaProvider.fetchLibraries() }
@@ -332,7 +329,7 @@ class RealServerTest {
   // --- helpers
 
   private fun signIn() {
-    val result = runBlocking { mediaProvider.authorize(host, USER, PASSWORD) }
+    val result = runBlocking { mediaProvider.authorize(host, SERVER_USER, SERVER_PASSWORD) }
     assertTrue("signed in: $result", result is OperationResult.Success)
   }
 
@@ -400,62 +397,6 @@ class RealServerTest {
   }
 
   private companion object {
-    const val USER = "lisio"
-    const val PASSWORD = "lisio-test-server"
     const val TIMEOUT_MS = 60_000L
-  }
-}
-
-/** The same account elsewhere: the web player, another phone. */
-private class OtherDevice(
-  private val host: String,
-  private val user: String,
-  private val password: String,
-) {
-  fun listenTo(
-    bookId: String,
-    at: Double,
-    duration: Double,
-  ) {
-    request(
-      "PATCH",
-      "/api/me/progress/$bookId",
-      JSONObject()
-        .put("currentTime", at)
-        .put("duration", duration)
-        .put("progress", at / duration)
-        .put("isFinished", false),
-    )
-  }
-
-  fun positionOf(bookId: String): Double = JSONObject(request("GET", "/api/me/progress/$bookId", null)).getDouble("currentTime")
-
-  private fun signIn(): String =
-    JSONObject(
-      send("POST", "/login", JSONObject().put("username", user).put("password", password), mapOf("x-return-tokens" to "true")),
-    ).getJSONObject("user").getString("accessToken")
-
-  private fun request(
-    method: String,
-    path: String,
-    body: JSONObject?,
-  ): String = send(method, path, body, mapOf("Authorization" to "Bearer ${signIn()}"))
-
-  private fun send(
-    method: String,
-    path: String,
-    body: JSONObject?,
-    headers: Map<String, String>,
-  ): String {
-    val connection = URL(host + path).openConnection() as HttpURLConnection
-    connection.requestMethod = method
-    connection.setRequestProperty("Content-Type", "application/json")
-    headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
-    if (body != null) {
-      connection.doOutput = true
-      connection.outputStream.use { it.write(body.toString().toByteArray()) }
-    }
-    check(connection.responseCode in 200..299) { "$method $path: ${connection.responseCode}" }
-    return connection.inputStream.bufferedReader().use { it.readText() }
   }
 }
