@@ -34,6 +34,7 @@ C'est un fork de [Lissen](https://github.com/GrakovNe/lissen-android), de [Grako
 - Regroupement par auteur et par série, téléchargement d'une série ou d'un auteur en une action.
 
 ### Connexion, hors ligne et téléchargements
+- **Trouver mon serveur sur le Wi-Fi** : un bouton de l'écran de connexion (et du réglage de l'adresse locale) cherche Audiobookshelf sur le réseau local, aux ports 13378 puis 80, et remplit l'adresse. Rien n'est envoyé hors du réseau, et rien avant d'avoir touché le bouton.
 - **Adresse locale sans localisation** : au lancement et à chaque changement de réseau, Lisio essaie toutes les adresses connues du serveur en même temps et prend l'adresse locale si elle répond (plus rapide, et elle marche sans Internet). Le nom du Wi-Fi n'est jamais lu : aucune permission de localisation.
 - **Adresse de secours** : si l'adresse utilisée ne répond plus, Lisio passe sur une autre adresse du même serveur.
 - L'Accueil attend que la bonne adresse soit trouvée avant d'interroger le serveur, et se recharge tout seul quand le serveur répond de nouveau ; la Bibliothèque aussi.

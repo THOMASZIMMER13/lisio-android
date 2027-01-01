@@ -13,7 +13,7 @@ adb shell settings put global hide_error_dialogs 1
 adb shell pm grant org.grakovne.lissen.access.debug android.permission.POST_NOTIFICATIONS || true
 
 package=org.grakovne.lissen.server
-tests=$(for class in RealServerTest NextInSeriesScreenTest; do
+tests=$(for class in RealServerTest NextInSeriesScreenTest FindServerTest; do
   grep -A1 '@Test' "app/src/androidTest/kotlin/org/grakovne/lissen/server/$class.kt" | sed -n "s/^ *fun \([A-Za-z0-9]*\)().*/$class#\1/p"
 done)
 failed=0

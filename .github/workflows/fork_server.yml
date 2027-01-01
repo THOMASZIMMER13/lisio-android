@@ -8,7 +8,7 @@ name: Fork real server
 
 on:
   push:
-    branches: [ "feat/reprise*" ]
+    branches: [ "feat/reprise*", "feat/trouver*" ]
   workflow_dispatch:
 
 permissions:

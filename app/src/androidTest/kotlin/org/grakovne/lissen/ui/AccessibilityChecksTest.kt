@@ -36,6 +36,7 @@ import org.grakovne.lissen.domain.SeekTime
 import org.grakovne.lissen.domain.TimerOption
 import org.grakovne.lissen.playback.autoskip.AutoSkipConfiguration
 import org.grakovne.lissen.playback.night.NightTimerSettings
+import org.grakovne.lissen.ui.components.FindServerContent
 import org.grakovne.lissen.ui.navigation.AppNavigationService
 import org.grakovne.lissen.ui.screens.library.composables.BookComposable
 import org.grakovne.lissen.ui.screens.library.composables.SeriesComposable
@@ -50,6 +51,7 @@ import org.grakovne.lissen.ui.screens.settings.advanced.SleepTimerSettingsScreen
 import org.grakovne.lissen.ui.screens.settings.composable.ServerInfoComposable
 import org.grakovne.lissen.ui.screens.settings.composable.WhatsNewDialog
 import org.grakovne.lissen.viewmodel.PlayerViewModel
+import org.grakovne.lissen.viewmodel.ServerFinderViewModel
 import org.grakovne.lissen.viewmodel.SettingsViewModel
 import org.junit.Before
 import org.junit.Rule
@@ -264,5 +266,19 @@ class AccessibilityChecksTest {
     composeRule.waitForIdle()
 
     checkAllWindows()
+  }
+
+  @Test
+  fun findServerWithSeveralServers() {
+    composeRule.setContent {
+      FindServerContent(
+        state = ServerFinderViewModel.State.Several(listOf("http://192.168.1.120:13378", "http://192.168.1.30:13378")),
+        onSearch = {},
+        onChoose = {},
+      )
+    }
+
+    composeRule.onNodeWithTag("findServerButton").assertHasClickAction()
+    composeRule.onRoot().tryPerformAccessibilityChecks()
   }
 }

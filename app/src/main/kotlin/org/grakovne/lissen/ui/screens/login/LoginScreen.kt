@@ -73,6 +73,7 @@ import org.grakovne.lissen.channel.common.AuthMethod
 import org.grakovne.lissen.channel.common.makeText
 import org.grakovne.lissen.common.isCleartextRemoteUrl
 import org.grakovne.lissen.ui.adaptive.isWideLayout
+import org.grakovne.lissen.ui.components.FindServerButton
 import org.grakovne.lissen.ui.extensions.withMinimumTime
 import org.grakovne.lissen.ui.navigation.AppNavigationService
 import org.grakovne.lissen.ui.screens.common.hasLocalNetworkPermission
@@ -223,6 +224,11 @@ fun LoginScreen(
                   .fillMaxWidth()
                   .padding(vertical = 4.dp)
                   .testTag("hostInput"),
+            )
+
+            FindServerButton(
+              onAddress = viewModel::setHost,
+              modifier = Modifier.padding(vertical = 4.dp),
             )
 
             OutlinedTextField(

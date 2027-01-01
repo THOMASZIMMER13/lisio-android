@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.grakovne.lissen.R
 import org.grakovne.lissen.domain.connection.LocalUrl
+import org.grakovne.lissen.ui.components.FindServerButton
 import org.grakovne.lissen.ui.screens.common.hasLocalNetworkPermission
 import org.grakovne.lissen.ui.screens.common.localNetworkPermission
 import org.grakovne.lissen.ui.screens.settings.composable.SettingsInfoBanner
@@ -99,6 +100,13 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
             true -> listOf(LocalUrl.empty())
             false -> localUrls.value
           }
+
+        item {
+          FindServerButton(
+            onAddress = { address -> settingsViewModel.updateLocalUrls(withFoundAddress(customHeaders, address)) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+          )
+        }
 
         itemsIndexed(customHeaders) { index, header ->
           LocalUrlComposable(
@@ -162,6 +170,21 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
       }
     },
   )
+}
+
+/** [urls] with the [address] the search found: in the first empty field, or in a new one. */
+internal fun withFoundAddress(
+  urls: List<LocalUrl>,
+  address: String,
+): List<LocalUrl> {
+  if (urls.any { it.route.trim().trimEnd('/') == address }) return urls
+
+  val emptyField = urls.indexOfFirst { it.route.isBlank() }
+
+  return when (emptyField) {
+    -1 -> urls + LocalUrl.empty().copy(route = address)
+    else -> urls.mapIndexed { index, url -> if (index == emptyField) url.copy(route = address) else url }
+  }
 }
 
 @Composable

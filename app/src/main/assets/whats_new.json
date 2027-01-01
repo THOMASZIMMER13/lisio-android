@@ -1,5 +1,13 @@
 [
   {
+    "id": "2027-01-01-1",
+    "title": "1er janvier 2027, trouver le serveur",
+    "items": [
+      "Nouveau bouton « Trouver mon serveur sur le Wi-Fi », sur l'écran de connexion et dans le réglage de l'adresse locale : Lisio cherche votre serveur Audiobookshelf sur le réseau de la maison et remplit l'adresse. S'il y en a plusieurs, vous choisissez le vôtre.",
+      "La recherche ne démarre que lorsque vous touchez ce bouton, et elle ne sort pas de votre réseau local."
+    ]
+  },
+  {
     "id": "2026-12-30-1",
     "title": "30 décembre 2026, reprise, minuteurs et enchaînement",
     "items": [

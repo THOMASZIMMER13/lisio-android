@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Find my server": Lisio's own search for Audiobookshelf on the local network. -->
+<resources>
+    <string name="find_server_button">Find my server on the Wi-Fi</string>
+    <string name="find_server_searching">Searching for the server…</string>
+    <string name="find_server_filled">Server found: %1$s. The address is filled in.</string>
+    <string name="find_server_choose">Use %1$s</string>
+    <string name="find_server_not_found">No Audiobookshelf server found on this network. Check that it is running, or type its address.</string>
+    <string name="find_server_no_network">Connect the phone to the same Wi-Fi as the server, then try again.</string>
+    <string name="find_server_permission_denied">Lisio needs access to the local network to search for the server. Allow it in the app\'s Android settings, or type the address.</string>
+    <plurals name="find_server_several">
+        <item quantity="one">%1$d server found. Choose yours.</item>
+        <item quantity="other">%1$d servers found. Choose yours.</item>
+    </plurals>
+</resources>
