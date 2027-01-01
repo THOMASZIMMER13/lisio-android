@@ -65,31 +65,44 @@ class LocalServerFinder
         .build()
     }
 
-    suspend fun find(): ServerSearch =
+    /** Looks on [port], or on the usual ports of Audiobookshelf without one. */
+    suspend fun find(port: Int? = null): ServerSearch =
       withContext(Dispatchers.IO) {
         val targets = localAddresses().flatMap { scanTargets(it.address, it.prefixLength) }.distinct()
         if (targets.isEmpty()) return@withContext ServerSearch.NoLocalNetwork
 
-        // the port of the official installation first; then the one of a server that has its own address
-        val found = search(targets, DEFAULT_PORT).ifEmpty { search(targets, WEB_PORT) }
-        Timber.d("Search on the local network: ${targets.size} addresses asked, ${found.size} servers found")
+        val found = if (port == null) searchUsualPorts(targets) else servers(probe(targets, listOf(port)))
+        Timber.d("Search on the local network: ${targets.size} devices at most, ${found.size} servers found")
         ServerSearch.Done(found)
       }
 
-    private suspend fun search(
+    private suspend fun searchUsualPorts(hosts: List<String>): List<String> {
+      val first = probe(hosts, listOf(DEFAULT_PORT))
+      servers(first).takeIf { it.isNotEmpty() }?.let { return it }
+
+      // the devices that answered something come first: the others are mostly unused addresses,
+      // each one a second of waiting
+      val (present, silent) = first.partition { it.answer != Answer.NONE }
+
+      return servers(probe(present.map { it.host }, OTHER_PORTS))
+        .ifEmpty { servers(probe(silent.map { it.host }, OTHER_PORTS)) }
+    }
+
+    private fun servers(probes: List<Probe>) = probes.filter { it.answer == Answer.SERVER }.map { it.address }
+
+    private suspend fun probe(
       hosts: List<String>,
-      port: Int,
-    ): List<String> =
+      ports: List<Int>,
+    ): List<Probe> =
       coroutineScope {
         hosts
-          .map { host -> serverAddress(host, port) }
-          .map { address -> async { address.takeIf { isAudiobookshelf(it) } } }
+          .flatMap { host -> ports.map { port -> host to serverAddress(host, port) } }
+          .map { (host, address) -> async { Probe(host, address, ask(address)) } }
           .awaitAll()
-          .filterNotNull()
       }
 
-    /** Whether an Audiobookshelf server answers at [address]. */
-    internal suspend fun isAudiobookshelf(address: String): Boolean =
+    /** What answers at [address]. */
+    internal suspend fun ask(address: String): Answer =
       suspendCancellableCoroutine { continuation ->
         val call = client.newCall(Request.Builder().url("$address/status").build())
         continuation.invokeOnCancellation { call.cancel() }
@@ -99,15 +112,21 @@ class LocalServerFinder
             override fun onFailure(
               call: Call,
               e: IOException,
-            ) = continuation.resume(false)
+            ) = continuation.resume(if (e.isRefusal()) Answer.OTHER else Answer.NONE)
 
             override fun onResponse(
               call: Call,
               response: Response,
-            ) = continuation.resume(response.use(::isStatusOfAudiobookshelf))
+            ) = continuation.resume(if (response.use(::isStatusOfAudiobookshelf)) Answer.SERVER else Answer.OTHER)
           },
         )
       }
+
+    // a device is there, with nothing on this port
+    private fun IOException.isRefusal(): Boolean =
+      generateSequence<Throwable>(this) { it.cause }
+        .take(5)
+        .any { it.message.orEmpty().contains("refused", ignoreCase = true) }
 
     // any device may answer here: a page that is not this small JSON is simply not a server
     private fun isStatusOfAudiobookshelf(response: Response): Boolean =
@@ -133,11 +152,21 @@ class LocalServerFinder
     private companion object {
       const val APP_NAME = "audiobookshelf"
       const val DEFAULT_PORT = 13378
-      const val WEB_PORT = 80
-      const val PARALLEL_REQUESTS = 64
+
+      // 80: the server has its own address; 3333: the server's own default; 30067: TrueNAS
+      val OTHER_PORTS = listOf(80, 3333, 30067)
+      const val PARALLEL_REQUESTS = 128
       const val MAX_STATUS_BYTES = 16L * 1024
     }
   }
+
+internal enum class Answer { SERVER, OTHER, NONE }
+
+private data class Probe(
+  val host: String,
+  val address: String,
+  val answer: Answer,
+)
 
 @Keep
 @JsonClass(generateAdapter = true)

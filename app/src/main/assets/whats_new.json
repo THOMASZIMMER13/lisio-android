@@ -1,5 +1,13 @@
 [
   {
+    "id": "2027-01-01-2",
+    "title": "1er janvier 2027, trouver le serveur sans connaître son port",
+    "items": [
+      "Écran de connexion : le bouton « Trouver mon serveur sur le Wi-Fi » est maintenant en premier, et il essaie tous les ports habituels d'Audiobookshelf.",
+      "S'il ne trouve rien, Lisio vous demande le port : tapez seulement les chiffres, l'adresse complète se remplit toute seule. Le bouton du réglage de l'adresse locale fait de même."
+    ]
+  },
+  {
     "id": "2027-01-01-1",
     "title": "1er janvier 2027, trouver le serveur",
     "items": [

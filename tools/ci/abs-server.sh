@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # A throwaway Audiobookshelf server for the tests (fork_server.yml), with generated books.
 #   abs-server.sh library              generates the books
-#   abs-server.sh start <version>      starts that version on http://localhost:13378 (same data)
+#   abs-server.sh start <version>      starts that version on http://localhost:13378 (or $ABS_PORT), same data
 #   abs-server.sh setup                first start: creates the account and the library
 #   abs-server.sh tokens               signs in as an app does, prints the three tokens
 # Data in $ABS_DIR. The account only exists in this server.
 set -euo pipefail
 
 dir="${ABS_DIR:-$PWD/abs-data}"
-url="http://localhost:13378"
+port="${ABS_PORT:-13378}"
+url="http://localhost:$port"
 user="lisio"
 password="lisio-test-server"
 
@@ -48,7 +49,7 @@ case "$1" in
     docker rm -f lisio-abs > /dev/null 2>&1 || true
     mkdir -p "$dir/config" "$dir/metadata"
     # access tokens of 40 s: they really expire during the tests, instead of after an hour
-    docker run -d --name lisio-abs -p 13378:80 -e ACCESS_TOKEN_EXPIRY=40 \
+    docker run -d --name lisio-abs -p "$port:80" -e ACCESS_TOKEN_EXPIRY=40 \
       -v "$dir/config:/config" -v "$dir/metadata:/metadata" -v "$dir/audiobooks:/audiobooks" \
       "ghcr.io/advplyr/audiobookshelf:$2" > /dev/null
     for _ in $(seq 60); do

@@ -270,15 +270,24 @@ class AccessibilityChecksTest {
 
   @Test
   fun findServerWithSeveralServers() {
-    composeRule.setContent {
-      FindServerContent(
-        state = ServerFinderViewModel.State.Several(listOf("http://192.168.1.120:13378", "http://192.168.1.30:13378")),
-        onSearch = {},
-        onChoose = {},
-      )
-    }
+    showServerSearch(ServerFinderViewModel.State.Several(listOf("http://192.168.1.120:13378", "http://192.168.1.30:13378")), port = null)
 
     composeRule.onNodeWithTag("findServerButton").assertHasClickAction()
     composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  @Test
+  fun findServerAskingForThePort() {
+    showServerSearch(ServerFinderViewModel.State.NotFound(), port = "")
+
+    composeRule.onNodeWithTag("findServerPort").assertHasClickAction()
+    composeRule.onRoot().tryPerformAccessibilityChecks()
+  }
+
+  private fun showServerSearch(
+    state: ServerFinderViewModel.State,
+    port: String?,
+  ) = composeRule.setContent {
+    FindServerContent(state = state, port = port, onPortTyped = {}, onPortConfirmed = {}, onSearch = {}, onChoose = {})
   }
 }

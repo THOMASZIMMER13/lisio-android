@@ -19,8 +19,14 @@ done)
 failed=0
 for name in $tests; do
   test="${name#*#}"
+  # the server moved to a port that Lisio does not try by itself
+  unusual=""
+  if [ "$test" = anUnusualPortIsAskedThenFillsTheAddress ]; then
+    unusual=24680
+    ABS_PORT=$unusual tools/ci/abs-server.sh start "$ABS_VERSION"
+  fi
   adb logcat -c
-  adb shell am instrument -w -e class "$package.$name" -e absHost http://10.0.2.2:13378 \
+  adb shell am instrument -w -e class "$package.$name" -e absHost http://10.0.2.2:13378 ${unusual:+-e unusualPort $unusual} \
     -e oldToken "${OLD_TOKEN:-none}" -e oldAccessToken "${OLD_ACCESS_TOKEN:-none}" -e oldRefreshToken "${OLD_REFRESH_TOKEN:-none}" \
     org.grakovne.lissen.access.debug.test/org.grakovne.lissen.HiltTestRunner > "$results/$test.txt" 2>&1
   if grep -q '^OK (1 test)' "$results/$test.txt"; then

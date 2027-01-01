@@ -103,6 +103,8 @@ fun LocalUrlSettingsScreen(onBack: () -> Unit) {
 
         item {
           FindServerButton(
+            // several addresses here: a typed port only searches, it never changes one of them
+            address = "",
             onAddress = { address -> settingsViewModel.updateLocalUrls(withFoundAddress(customHeaders, address)) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
           )

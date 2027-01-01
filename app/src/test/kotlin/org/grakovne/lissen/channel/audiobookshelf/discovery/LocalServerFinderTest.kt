@@ -12,9 +12,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.net.InetAddress
@@ -49,7 +47,7 @@ class LocalServerFinderTest {
     runBlocking {
       answer("""{"app":"audiobookshelf","serverVersion":"3.0.1","isInit":true,"language":"fr","authMethods":["local"]}""")
 
-      assertTrue(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.SERVER, finder.ask(address()))
 
       val request = server.takeRequest()
       assertEquals("/status", request.url.encodedPath)
@@ -61,16 +59,16 @@ class LocalServerFinderTest {
   fun `another application, a web page or an error is not`() =
     runBlocking {
       answer("""{"app":"another","serverVersion":"1.0"}""")
-      assertFalse(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.OTHER, finder.ask(address()))
 
       answer("""{"status":"ok"}""")
-      assertFalse(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.OTHER, finder.ask(address()))
 
       answer("<html><body>Ma box</body></html>")
-      assertFalse(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.OTHER, finder.ask(address()))
 
       answer("""{"app":"audiobookshelf"}""", code = 404)
-      assertFalse(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.OTHER, finder.ask(address()))
     }
 
   @Test
@@ -84,17 +82,17 @@ class LocalServerFinderTest {
           .build(),
       )
 
-      assertFalse(finder.isAudiobookshelf(address()))
+      assertEquals(Answer.OTHER, finder.ask(address()))
       assertEquals(1, server.requestCount)
     }
 
   @Test
-  fun `a closed port is not`() =
+  fun `a closed port tells that a device is there`() =
     runBlocking {
       val closed = address()
       server.close()
 
-      assertFalse(finder.isAudiobookshelf(closed))
+      assertEquals(Answer.OTHER, finder.ask(closed))
     }
 
   @Test

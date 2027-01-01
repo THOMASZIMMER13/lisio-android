@@ -197,6 +197,13 @@ fun LoginScreen(
               modifier = Modifier.padding(vertical = 32.dp).semantics { heading() },
             )
 
+            // first: once the address is found, only the account is left to type below
+            FindServerButton(
+              address = host,
+              onAddress = viewModel::setHost,
+              modifier = Modifier.padding(vertical = 4.dp),
+            )
+
             OutlinedTextField(
               value = host,
               onValueChange = { viewModel.setHost(it.trim()) },
@@ -224,11 +231,6 @@ fun LoginScreen(
                   .fillMaxWidth()
                   .padding(vertical = 4.dp)
                   .testTag("hostInput"),
-            )
-
-            FindServerButton(
-              onAddress = viewModel::setHost,
-              modifier = Modifier.padding(vertical = 4.dp),
             )
 
             OutlinedTextField(
